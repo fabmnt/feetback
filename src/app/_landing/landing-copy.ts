@@ -15,7 +15,7 @@ const en = {
   tryTheDemoApp: "Try the demo app",
   voicesTitle: "Many voices, one clear issue.",
   voicesText:
-    "Similar notes are grouped together, so you fix the problem once and hand your coding agent a ready-made prompt.",
+    "Similar notes are grouped together, so you see the real problem once and fix it once.",
   sameIssueNotes: [
     "Checkout button is dead",
     "I click Pay and nothing happens",
@@ -24,7 +24,7 @@ const en = {
   ],
   issueSummary: "4 reports from 2 apps",
   issueTitle: "Checkout Pay button does nothing",
-  copyPrompt: "Copy prompt for your coding agent",
+  issueStatus: "Ready to fix",
   setupTitle: "Ready in a minute.",
   setupSteps: [
     {
@@ -80,7 +80,7 @@ const es: LandingCopy = {
   tryTheDemoApp: "Probar la app demo",
   voicesTitle: "Muchas voces, un solo problema.",
   voicesText:
-    "Las notas parecidas se agrupan, así arreglas el problema una sola vez y le das a tu agente de código un prompt ya listo.",
+    "Las notas parecidas se agrupan, así ves el problema real una sola vez y lo arreglas una sola vez.",
   sameIssueNotes: [
     "El botón de pago no funciona",
     "Hago clic en Pagar y no pasa nada",
@@ -89,7 +89,7 @@ const es: LandingCopy = {
   ],
   issueSummary: "4 reportes de 2 apps",
   issueTitle: "El botón Pagar del checkout no hace nada",
-  copyPrompt: "Copiar prompt para tu agente de código",
+  issueStatus: "Listo para arreglar",
   setupTitle: "Listo en un minuto.",
   setupSteps: [
     {

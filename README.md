@@ -5,7 +5,7 @@ Feetback is a product for collecting, organizing, and reviewing feedback from us
 The product has three main parts:
 
 - **Embeddable script** (`src/feetback`, built to `public/feetback.js`): a framework-free script Customers embed in their Customer App with a small settings snippet. It renders an isolated Script UI (Shadow DOM) with a feedback button and popover, captures an automatic screenshot, supports element selection and image uploads, and sends Feedback Submissions to the Feetback API.
-- **Customer dashboard** (`src/app/dashboard`): where Users review grouped Feedback Issues, inspect evidence including stored screenshots and uploaded images, copy an Implementation Prompt for coding agents, and manage Customer Apps (Client Keys, Allowed Origins, and the embed snippet).
+- **Customer dashboard** (`src/app/dashboard`): where Users review grouped Feedback Issues, inspect evidence including stored screenshots and uploaded images, and manage Customer Apps (Client Keys, Allowed Origins, and the embed snippet).
 - **Landing page** (planned, `src/app/page.tsx`): the public marketing surface for the product.
 
 ## Development

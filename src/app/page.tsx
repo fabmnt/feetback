@@ -214,7 +214,7 @@ function SameIssueVisual({ copy }: { copy: LandingCopy }) {
         </div>
         <p className="mt-3 font-bold text-xl">{copy.issueTitle}</p>
         <span className="mt-4 inline-flex rounded-full bg-(--lp-paper) px-3 py-1.5 font-semibold text-sm">
-          {copy.copyPrompt}
+          {copy.issueStatus}
         </span>
       </div>
     </div>

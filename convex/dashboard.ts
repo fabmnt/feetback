@@ -374,7 +374,6 @@ export const getIssue = query({
       items: await Promise.all(
         itemDocs.map((item) => withMediaUrls(ctx, item)),
       ),
-      implementationPrompt: buildImplementationPrompt(issue, itemDocs, apps),
     };
   },
 });
@@ -417,45 +416,3 @@ export const updateIssue = mutation({
     return await ctx.db.get(issue._id);
   },
 });
-
-function buildImplementationPrompt(
-  issue: Doc<"feedbackIssues">,
-  items: Array<Doc<"feedbackItems">>,
-  apps: Array<{ name: string; clientKey: string }>,
-) {
-  const evidence = items
-    .slice(0, 8)
-    .map((item, index) => {
-      const page = item.pageContext?.url
-        ? `\nPage: ${item.pageContext.url}`
-        : "";
-      const element = item.selectedElement
-        ? `\nElement: ${item.selectedElement.tagName}${
-            item.selectedElement.label ? `, ${item.selectedElement.label}` : ""
-          }`
-        : "";
-      const development = item.developmentContext
-        ? `\nBranch: ${item.developmentContext.branch}\nCommit: ${item.developmentContext.commit}`
-        : "";
-
-      return `${index + 1}. ${item.content}${page}${element}${development}`;
-    })
-    .join("\n\n");
-
-  return `Implement a fix for this Feetback Feedback Issue.
-
-Issue summary:
-${issue.summary}
-
-Expected behavior:
-Infer the intended behavior from the evidence, preserve the current product language, and keep the fix scoped to the affected Customer App surfaces.
-
-Issue signal:
-${issue.signalReasons.join("\n")}
-
-Affected Customer Apps:
-${apps.map((app) => `- ${app.name} (${app.clientKey})`).join("\n")}
-
-Textual evidence:
-${evidence}`;
-}
