@@ -35,17 +35,19 @@ export function CustomerAppsSettings() {
 
   return (
     <>
-      <header className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-8 sm:pt-10">
-        <h1 className="brand-headline text-5xl sm:text-6xl">Customer Apps</h1>
-        <p className="mt-3 max-w-lg text-ink-soft text-lg">
-          Where your Reporters leave their footprints. One Client Key per app.
+      <header className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-8 sm:pt-8">
+        <h1 className="font-brand font-extrabold text-2xl tracking-tight">
+          Customer Apps
+        </h1>
+        <p className="mt-1 max-w-lg text-ink-soft text-sm">
+          Each app has its own Client Key, Allowed Origins and embed snippet.
         </p>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6 sm:px-8">
         <CreateCustomerAppForm />
         {apps === undefined ? (
-          <Skeleton className="h-64 rounded-3xl bg-card" />
+          <Skeleton className="h-64 rounded-xl bg-card" />
         ) : (
           <section className="grid gap-4">
             {apps.map((app) => (
@@ -92,21 +94,18 @@ function CreateCustomerAppForm() {
   };
 
   return (
-    <section className="flex flex-col gap-2 rounded-3xl bg-grape p-6 text-white sm:p-8 dark:bg-grape/15 dark:ring-1 dark:ring-grape/40">
-      <h2 className="font-extrabold text-2xl">New Customer App</h2>
-      <p className="max-w-xl text-sm text-white/80">
-        Each app gets its own Client Key, Allowed Origins, and embed snippet for
-        the Feetback script.
-      </p>
-      <div className="mt-2 flex max-w-lg flex-col gap-2 sm:flex-row">
+    <section className="flex flex-col gap-2 rounded-xl bg-card p-5 ring-1 ring-line">
+      <h2 className="font-semibold text-base">New Customer App</h2>
+      <div className="mt-1 flex max-w-lg flex-col gap-2 sm:flex-row">
         <Input
-          className="h-10 rounded-full border-transparent bg-card px-4 text-ink dark:border-line"
+          aria-label="App name"
+          className="h-9 rounded-lg px-3"
           placeholder="App name, e.g. Acme Console"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
         <Button
-          className="h-10 rounded-full bg-sun px-5 font-extrabold text-night hover:-rotate-2 hover:bg-sun"
+          className="h-9 rounded-lg px-4 font-semibold"
           disabled={creating}
           onClick={() => void create()}
         >
@@ -114,7 +113,7 @@ function CreateCustomerAppForm() {
           {creating ? "Creating..." : "Create app"}
         </Button>
       </div>
-      {error ? <p className="font-semibold text-sm text-sun">{error}</p> : null}
+      {error ? <p className="text-destructive text-sm">{error}</p> : null}
     </section>
   );
 }
@@ -164,18 +163,21 @@ function CustomerAppSettings({
   const snippet = buildEmbedSnippet(app.clientKey, embedOrigin);
 
   return (
-    <section className="grid gap-6 rounded-3xl bg-card p-5 ring-1 ring-line sm:p-6 lg:grid-cols-2">
+    <section className="grid gap-6 rounded-xl bg-card p-5 ring-1 ring-line lg:grid-cols-2">
       <div className="grid content-start gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="font-semibold text-ink-soft text-xs">Client Key</p>
             <code className="break-all font-mono text-sm">{app.clientKey}</code>
           </div>
-          <CopyButton value={app.clientKey}>Copy key</CopyButton>
+          <CopyButton className="rounded-lg" value={app.clientKey}>
+            Copy key
+          </CopyButton>
         </div>
         <label className="grid gap-1 text-sm" htmlFor={`app-name-${app._id}`}>
           <span className="font-semibold text-ink-soft">App name</span>
           <Input
+            className="h-9 rounded-lg"
             id={`app-name-${app._id}`}
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -189,7 +191,7 @@ function CustomerAppSettings({
             Allowed Origins (one per line)
           </span>
           <textarea
-            className="min-h-24 w-full rounded-2xl border border-transparent bg-input/50 px-2.5 py-1 font-mono text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+            className="min-h-24 w-full rounded-lg border border-transparent bg-input/50 px-2.5 py-1 font-mono text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
             id={`app-origins-${app._id}`}
             placeholder={"https://app.example.com\nhttps://staging.example.com"}
             value={origins}
@@ -208,13 +210,13 @@ function CustomerAppSettings({
         </label>
         <div className="flex items-center gap-3">
           <Button
-            className="h-9 rounded-full px-4 font-bold"
+            className="h-9 rounded-lg px-4 font-semibold"
             onClick={() => void save()}
           >
             Save changes
           </Button>
           {status.kind === "saved" ? (
-            <span className="font-semibold text-mint text-sm">Saved</span>
+            <span className="text-ink-soft text-sm">Saved</span>
           ) : null}
           {status.kind === "error" ? (
             <span className="text-destructive text-sm">{status.message}</span>
@@ -224,9 +226,11 @@ function CustomerAppSettings({
       <div className="grid content-start gap-2">
         <div className="flex items-center justify-between gap-2">
           <p className="font-semibold text-ink-soft text-xs">Embed snippet</p>
-          <CopyButton value={snippet}>Copy snippet</CopyButton>
+          <CopyButton className="rounded-lg" value={snippet}>
+            Copy snippet
+          </CopyButton>
         </div>
-        <pre className="overflow-auto whitespace-pre-wrap rounded-2xl bg-night p-4 font-mono text-white text-xs leading-relaxed">
+        <pre className="overflow-auto whitespace-pre-wrap rounded-lg bg-night p-4 font-mono text-white text-xs leading-relaxed">
           {snippet}
         </pre>
       </div>

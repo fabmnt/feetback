@@ -1,5 +1,8 @@
+import { Suspense } from "react";
+
+import { ClientOnly } from "@/components/client-only";
 import { DashboardAuthGate } from "./dashboard-auth-gate";
-import { DashboardHeader } from "./dashboard-header";
+import { DashboardSidebar } from "./dashboard-sidebar";
 import { DashboardThemeSync } from "./theme-toggle";
 
 export default function DashboardLayout({
@@ -8,12 +11,24 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-svh flex-col bg-paper font-brand text-ink">
+    <div className="flex h-svh flex-col bg-paper font-sans text-ink">
       <DashboardThemeSync />
       <DashboardAuthGate>
-        <DashboardHeader />
-        <main className="flex flex-1 flex-col">{children}</main>
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <ClientOnly fallback={<SidebarPlaceholder />}>
+            <Suspense fallback={<SidebarPlaceholder />}>
+              <DashboardSidebar />
+            </Suspense>
+          </ClientOnly>
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+            {children}
+          </main>
+        </div>
       </DashboardAuthGate>
     </div>
   );
+}
+
+function SidebarPlaceholder() {
+  return <div className="h-13 shrink-0 bg-rail lg:h-auto lg:w-56" />;
 }

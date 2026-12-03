@@ -134,7 +134,7 @@ export const ensureViewerUser = mutation({
   },
 });
 
-async function ensureIssueBelongsToViewer(
+export async function ensureIssueBelongsToViewer(
   ctx: QueryCtx,
   issueId: Id<"feedbackIssues">,
 ) {
@@ -172,20 +172,36 @@ async function affectedAppsForIssue(
   ).then((apps) => apps.filter((app) => app !== null));
 }
 
+const inboxSort = v.union(
+  v.literal("signal"),
+  v.literal("recency"),
+  v.literal("item_count"),
+);
+
+const SORT_INDEXES = {
+  signal: "by_customerId_and_signalScore",
+  recency: "by_customerId_and_lastSubmittedAt",
+  item_count: "by_customerId_and_itemCount",
+} as const;
+
+// The Inbox shows "99+" above this, so larger counts are never read.
+const REVIEW_COUNT_LIMIT = 100;
+
+/**
+ * Lists the Customer's Feedback Issues. Filters can be combined with each
+ * other and with any sort. A text search returns results by relevance instead
+ * of `sort`. With `customerAppId`, pages can be shorter than requested while
+ * more results remain, so callers must rely on `isDone`.
+ */
 export const listIssues = query({
   args: {
     customerAppId: v.optional(v.id("customerApps")),
     status: v.optional(issueStatus),
     priority: v.optional(priority),
     primaryFeedbackType: v.optional(feedbackType),
+    needsReview: v.optional(v.boolean()),
     search: v.optional(v.string()),
-    sort: v.optional(
-      v.union(
-        v.literal("signal"),
-        v.literal("recency"),
-        v.literal("item_count"),
-      ),
-    ),
+    sort: v.optional(inboxSort),
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
@@ -199,168 +215,108 @@ export const listIssues = query({
       };
     }
 
-    if (args.customerAppId) {
-      const app = await ctx.db.get(args.customerAppId);
+    const { customerAppId } = args;
+
+    if (customerAppId) {
+      const app = await ctx.db.get(customerAppId);
 
       if (!app || app.customerId !== customerId) {
         throw new Error("Unauthorized");
       }
-
-      const result = await ctx.db
-        .query("issueCustomerApps")
-        .withIndex("by_customerAppId", (q) =>
-          q.eq("customerAppId", args.customerAppId as Id<"customerApps">),
-        )
-        .paginate(args.paginationOpts);
-
-      const issues = await Promise.all(
-        result.page.map((link) => ctx.db.get(link.issueId)),
-      );
-      const page = await enrichIssues(
-        ctx,
-        issues.filter(
-          (issue): issue is Doc<"feedbackIssues"> =>
-            issue?.customerId === customerId,
-        ),
-        args,
-      );
-
-      return {
-        ...result,
-        page,
-      };
     }
 
     const search = args.search?.trim();
-
-    if (search) {
-      const result = await ctx.db
-        .query("feedbackIssues")
-        .withSearchIndex("search_summary", (q) =>
+    const issues = ctx.db.query("feedbackIssues");
+    const orderedIssues = search
+      ? issues.withSearchIndex("search_summary", (q) =>
           q.search("summary", search).eq("customerId", customerId),
         )
-        .paginate(args.paginationOpts);
-
-      return {
-        ...result,
-        page: await enrichIssues(ctx, result.page, args),
-      };
-    }
-
-    if (args.status) {
-      const status = args.status;
-      const result = await ctx.db
-        .query("feedbackIssues")
-        .withIndex("by_customerId_and_status", (q) =>
-          q.eq("customerId", customerId).eq("status", status),
-        )
-        .order("desc")
-        .paginate(args.paginationOpts);
-
-      return {
-        ...result,
-        page: await enrichIssues(ctx, result.page, args),
-      };
-    }
-
-    if (args.priority) {
-      const selectedPriority = args.priority;
-      const result = await ctx.db
-        .query("feedbackIssues")
-        .withIndex("by_customerId_and_priority", (q) =>
-          q.eq("customerId", customerId).eq("priority", selectedPriority),
-        )
-        .order("desc")
-        .paginate(args.paginationOpts);
-
-      return {
-        ...result,
-        page: await enrichIssues(ctx, result.page, args),
-      };
-    }
-
-    if (args.primaryFeedbackType) {
-      const selectedType = args.primaryFeedbackType;
-      const result = await ctx.db
-        .query("feedbackIssues")
-        .withIndex("by_customerId_and_primaryFeedbackType", (q) =>
-          q
-            .eq("customerId", customerId)
-            .eq("primaryFeedbackType", selectedType),
-        )
-        .order("desc")
-        .paginate(args.paginationOpts);
-
-      return {
-        ...result,
-        page: await enrichIssues(ctx, result.page, args),
-      };
-    }
-
-    const indexName =
-      args.sort === "item_count"
-        ? "by_customerId_and_itemCount"
-        : args.sort === "recency"
-          ? "by_customerId_and_lastSubmittedAt"
-          : "by_customerId_and_signalScore";
-    const result = await ctx.db
-      .query("feedbackIssues")
-      .withIndex(indexName, (q) => q.eq("customerId", customerId))
-      .order("desc")
+      : issues
+          .withIndex(SORT_INDEXES[args.sort ?? "signal"], (q) =>
+            q.eq("customerId", customerId),
+          )
+          .order("desc");
+    const result = await orderedIssues
+      .filter((q) =>
+        q.and(
+          args.status ? q.eq(q.field("status"), args.status) : true,
+          args.priority ? q.eq(q.field("priority"), args.priority) : true,
+          args.primaryFeedbackType
+            ? q.eq(q.field("primaryFeedbackType"), args.primaryFeedbackType)
+            : true,
+          args.needsReview ? q.eq(q.field("needsReview"), true) : true,
+        ),
+      )
       .paginate(args.paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (issue) => {
+        if (
+          customerAppId &&
+          !(await isIssueInCustomerApp(ctx, issue._id, customerAppId))
+        ) {
+          return null;
+        }
+        return {
+          ...issue,
+          affectedApps: await affectedAppsForIssue(ctx, issue._id),
+        };
+      }),
+    );
 
-    return {
-      ...result,
-      page: await enrichIssues(ctx, result.page, args),
-    };
+    return { ...result, page: page.filter((issue) => issue !== null) };
   },
 });
 
-async function enrichIssues(
+async function isIssueInCustomerApp(
   ctx: QueryCtx,
-  issues: Array<Doc<"feedbackIssues">>,
-  args: {
-    status?: Doc<"feedbackIssues">["status"];
-    priority?: Doc<"feedbackIssues">["priority"];
-    primaryFeedbackType?: Doc<"feedbackIssues">["primaryFeedbackType"];
-  },
+  issueId: Id<"feedbackIssues">,
+  customerAppId: Id<"customerApps">,
 ) {
-  const filtered = issues.filter((issue) => {
-    if (args.status && issue.status !== args.status) {
-      return false;
-    }
-    if (args.priority && issue.priority !== args.priority) {
-      return false;
-    }
-    if (
-      args.primaryFeedbackType &&
-      issue.primaryFeedbackType !== args.primaryFeedbackType
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  return await Promise.all(
-    filtered.map(async (issue) => ({
-      ...issue,
-      affectedApps: await affectedAppsForIssue(ctx, issue._id),
-    })),
-  );
+  const link = await ctx.db
+    .query("issueCustomerApps")
+    .withIndex("by_issueId_and_customerAppId", (q) =>
+      q.eq("issueId", issueId).eq("customerAppId", customerAppId),
+    )
+    .unique();
+  return link !== null;
 }
 
+/** Issues waiting for a User's review, counted up to REVIEW_COUNT_LIMIT. */
+export const countIssuesToReview = query({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const customerId = await getViewerCustomerId(ctx);
+
+    if (!customerId) {
+      return 0;
+    }
+
+    const issues = await ctx.db
+      .query("feedbackIssues")
+      .withIndex("by_customerId_and_needsReview", (q) =>
+        q.eq("customerId", customerId).eq("needsReview", true),
+      )
+      .take(REVIEW_COUNT_LIMIT);
+    return issues.length;
+  },
+});
+
 export const getIssue = query({
+  // The id comes from the page URL, so it can be any text.
   args: {
-    issueId: v.id("feedbackIssues"),
+    issueId: v.string(),
   },
   handler: async (ctx, args) => {
-    // AI triage deletes an issue when its only item joins another issue, so a
+    const issueId = ctx.db.normalizeId("feedbackIssues", args.issueId);
+
+    // AI triage and merges delete issues whose items join another issue, so a
     // dashboard page can outlive the issue it shows.
-    if (!(await ctx.db.get(args.issueId))) {
+    if (!issueId || !(await ctx.db.get(issueId))) {
       return null;
     }
 
-    const { issue } = await ensureIssueBelongsToViewer(ctx, args.issueId);
+    const { issue } = await ensureIssueBelongsToViewer(ctx, issueId);
     const itemDocs = await ctx.db
       .query("feedbackItems")
       .withIndex("by_issueId", (q) => q.eq("issueId", issue._id))
@@ -392,6 +348,7 @@ async function withMediaUrls(ctx: QueryCtx, item: Doc<"feedbackItems">) {
   };
 }
 
+/** Updates an issue and marks it as reviewed; no changes approves it as is. */
 export const updateIssue = mutation({
   args: {
     issueId: v.id("feedbackIssues"),

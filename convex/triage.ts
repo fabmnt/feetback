@@ -15,6 +15,7 @@ import {
 import { decide, embedText, hasGeminiApiKey } from "./lib/gemini";
 import {
   buildIssueSignal,
+  deleteEmptyIssue,
   ensureIssueCustomerAppLink,
   signalInputFromItem,
 } from "./lib/issues";
@@ -38,8 +39,6 @@ const candidateIssue = v.object({
   issueId: v.id("feedbackIssues"),
   examples: v.array(v.string()),
 });
-
-const MAX_ISSUE_APP_LINKS = 20;
 
 export const processItem = internalAction({
   args: { itemId: v.id("feedbackItems") },
@@ -313,14 +312,7 @@ export const applyResult = internalMutation({
       return null;
     }
 
-    const sourceLinks = await ctx.db
-      .query("issueCustomerApps")
-      .withIndex("by_issueId", (q) => q.eq("issueId", sourceIssue._id))
-      .take(MAX_ISSUE_APP_LINKS);
-    for (const link of sourceLinks) {
-      await ctx.db.delete(link._id);
-    }
-    await ctx.db.delete(sourceIssue._id);
+    await deleteEmptyIssue(ctx, sourceIssue._id);
 
     await ensureIssueCustomerAppLink(
       ctx,

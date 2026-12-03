@@ -137,12 +137,7 @@ export default defineSchema({
     lastSubmittedAt: v.string(),
   })
     .index("by_customerId", ["customerId"])
-    .index("by_customerId_and_status", ["customerId", "status"])
-    .index("by_customerId_and_priority", ["customerId", "priority"])
-    .index("by_customerId_and_primaryFeedbackType", [
-      "customerId",
-      "primaryFeedbackType",
-    ])
+    .index("by_customerId_and_needsReview", ["customerId", "needsReview"])
     .index("by_customerId_and_groupingKey", ["customerId", "groupingKey"])
     .index("by_customerId_and_lastSubmittedAt", [
       "customerId",
@@ -183,6 +178,8 @@ export default defineSchema({
   })
     .index("by_customerId", ["customerId"])
     .index("by_issueId", ["issueId"])
+    .index("by_issueId_and_customerAppId", ["issueId", "customerAppId"])
+    .index("by_issueId_and_submittedAt", ["issueId", "submittedAt"])
     .index("by_customerAppId", ["customerAppId"])
     .index("by_customerId_and_submittedAt", ["customerId", "submittedAt"]),
 

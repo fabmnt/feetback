@@ -20,6 +20,8 @@
   --color-line: #e3dafc;
   /* Stays dark in both themes: code blocks and text on sun backgrounds. */
   --color-night: #1f1147;
+  /* Dashboard navigation, dark in both themes. */
+  --color-rail: #190e3a;
 }
 
 @utility brand-headline {
@@ -122,6 +124,7 @@
   --color-grape: #8b66ff;
   --color-grape-deep: #a98cff;
   --color-line: #2e2559;
+  --color-rail: #0d0720;
   --card: #1a1139;
   --popover: #1a1139;
   --destructive: oklch(0.704 0.191 22.216);

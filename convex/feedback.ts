@@ -11,6 +11,7 @@ import {
   buildIssueSignal,
   ensureIssueCustomerAppLink,
   signalInputFromItem,
+  summarizeContent,
 } from "./lib/issues";
 import { feedbackRateLimiter } from "./rateLimit";
 
@@ -334,11 +335,6 @@ function assertAllowedOrigin(
   if (!origin || !allowedOrigins.includes(origin)) {
     throw new ConvexError("Origin is not allowed for this Client Key.");
   }
-}
-
-function summarizeContent(content: string) {
-  const compact = content.trim().replace(/\s+/g, " ");
-  return compact.length > 96 ? `${compact.slice(0, 93)}...` : compact;
 }
 
 function buildGroupingKey(content: string, type: string) {
