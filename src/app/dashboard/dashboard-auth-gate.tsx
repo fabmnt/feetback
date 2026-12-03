@@ -87,7 +87,7 @@ function AuthMessage({
   return (
     <main className="grid min-h-svh place-items-center px-6">
       <section className="grid max-w-md justify-items-center gap-4 text-center">
-        <span className="grid size-12 place-items-center rounded-full bg-sun text-night">
+        <span className="grid size-12 place-items-center rounded-xl bg-sun text-night">
           <FootprintIcon className="size-6 rotate-12" />
         </span>
         <p className="text-ink-soft">{children}</p>

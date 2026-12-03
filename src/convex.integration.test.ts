@@ -136,6 +136,7 @@ describe("Convex feedback ingestion", () => {
       });
     });
 
+    const selectedElementBounds = { x: 160, y: 820, width: 80, height: 36 };
     const response = await t.fetch("/api/feedback", {
       method: "POST",
       headers: {
@@ -155,6 +156,13 @@ describe("Convex feedback ingestion", () => {
         selectedElement: {
           tagName: "button",
           label: "Save changes",
+        },
+        screenshot: {
+          dataUrl: "data:image/png;base64,aGVsbG8=",
+          capturedAt: "2026-01-01T00:00:00.000Z",
+          width: 1200,
+          height: 1600,
+          selectedElementBounds,
         },
         uploadedImages: [
           {
@@ -185,7 +193,7 @@ describe("Convex feedback ingestion", () => {
         tagName: "button",
         label: "Save changes",
       },
-      screenshot: null,
+      screenshot: { width: 1200, height: 1600, selectedElementBounds },
       uploadedImages: [
         {
           name: "annotated.png",

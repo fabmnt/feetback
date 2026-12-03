@@ -12,6 +12,7 @@ import type * as customerApps from "../customerApps.js";
 import type * as dashboard from "../dashboard.js";
 import type * as feedback from "../feedback.js";
 import type * as http from "../http.js";
+import type * as issueGrouping from "../issueGrouping.js";
 import type * as lib_gemini from "../lib/gemini.js";
 import type * as lib_issues from "../lib/issues.js";
 import type * as lib_triageConfig from "../lib/triageConfig.js";
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   dashboard: typeof dashboard;
   feedback: typeof feedback;
   http: typeof http;
+  issueGrouping: typeof issueGrouping;
   "lib/gemini": typeof lib_gemini;
   "lib/issues": typeof lib_issues;
   "lib/triageConfig": typeof lib_triageConfig;

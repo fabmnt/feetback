@@ -21,14 +21,22 @@ const SUPPORTED_IMAGE_TYPES = new Set([
   "image/webp",
 ]);
 
+type ElementPath = Array<{ tag: string; index: number }>;
+
 export async function captureScreenshotAttachment(
   doc: Document,
+  selectedElement?: Element,
 ): Promise<ScreenshotAttachment> {
+  const scale = doc.defaultView?.devicePixelRatio || 1;
+  const selectedElementPath =
+    selectedElement && screenshotElementPath(doc.body, selectedElement);
+  let selectedElementBounds: ScreenshotAttachment["selectedElementBounds"];
+
   const canvas = await html2canvas(doc.body, {
     backgroundColor: null,
     logging: false,
-    ignoreElements: (element) =>
-      element.id === HOST_ID || Boolean(element.closest(PRIVACY_MASK_SELECTOR)),
+    scale,
+    ignoreElements: isExcludedFromScreenshot,
     onclone: (clonedDocument) => {
       for (const maskedElement of clonedDocument.querySelectorAll(
         PRIVACY_MASK_SELECTOR,
@@ -37,6 +45,22 @@ export async function captureScreenshotAttachment(
           maskedElement.style.visibility = "hidden";
         }
       }
+
+      if (!selectedElementPath) return;
+      const selected = findClonedElement(
+        clonedDocument.body,
+        selectedElementPath,
+      );
+      const cloneWindow = clonedDocument.defaultView;
+      if (!selected || !cloneWindow) return;
+
+      const rect = selected.getBoundingClientRect();
+      selectedElementBounds = {
+        x: (rect.left + cloneWindow.scrollX) * scale,
+        y: (rect.top + cloneWindow.scrollY) * scale,
+        width: rect.width * scale,
+        height: rect.height * scale,
+      };
     },
   });
 
@@ -50,7 +74,53 @@ export async function captureScreenshotAttachment(
     capturedAt: new Date().toISOString(),
     width: canvas.width,
     height: canvas.height,
+    ...(selectedElementBounds ? { selectedElementBounds } : {}),
   };
+}
+
+function isExcludedFromScreenshot(element: Element) {
+  return (
+    element.id === HOST_ID ||
+    element.hasAttribute("data-html2canvas-ignore") ||
+    Boolean(element.closest(PRIVACY_MASK_SELECTOR))
+  );
+}
+
+function screenshotElementPath(body: HTMLElement, element: Element) {
+  const path: ElementPath = [];
+  let current: Element | null = element;
+  while (current && current !== body) {
+    const tag = current.localName;
+    if (
+      isExcludedFromScreenshot(current) ||
+      current.parentElement?.shadowRoot ||
+      tag === "script" ||
+      tag.includes("-")
+    ) {
+      return;
+    }
+
+    const sameTag = Array.from(current.parentElement?.children ?? []).filter(
+      (sibling) =>
+        sibling.localName === tag && !isExcludedFromScreenshot(sibling),
+    );
+    path.unshift({ tag, index: sameTag.indexOf(current) });
+    current = current.parentElement;
+  }
+
+  if (current === body) return path;
+}
+
+function findClonedElement(body: HTMLElement, path: ElementPath) {
+  let element: Element = body;
+  for (const { tag, index } of path) {
+    const child = Array.from(element.children).filter(
+      ({ localName }) => localName === tag,
+    )[index];
+    if (!child) return;
+    element = child;
+  }
+  return element;
 }
 
 export function getSelectableElement(element: Element | null) {

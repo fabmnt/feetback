@@ -87,3 +87,22 @@ export async function ensureIssueCustomerAppLink(
     customerAppId,
   });
 }
+
+/** Deletes an issue whose Feedback Items were already moved elsewhere. */
+export async function deleteEmptyIssue(
+  ctx: MutationCtx,
+  issueId: Id<"feedbackIssues">,
+) {
+  const links = ctx.db
+    .query("issueCustomerApps")
+    .withIndex("by_issueId", (q) => q.eq("issueId", issueId));
+  for await (const link of links) {
+    await ctx.db.delete(link._id);
+  }
+  await ctx.db.delete(issueId);
+}
+
+export function summarizeContent(content: string) {
+  const compact = content.trim().replace(/\s+/g, " ");
+  return compact.length > 96 ? `${compact.slice(0, 93)}...` : compact;
+}

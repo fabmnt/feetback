@@ -51,9 +51,9 @@ export function ThemeToggle() {
       onClick={() => saveTheme(nextTheme)}
       aria-label={`Switch to ${nextTheme} theme`}
       title={`Switch to ${nextTheme} theme`}
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-ink-soft ring-1 ring-line transition-colors hover:text-ink"
+      className="grid size-9 shrink-0 place-items-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
     >
-      <Icon className="size-4 transition-transform hover:rotate-12" />
+      <Icon className="size-4" />
     </button>
   );
 }

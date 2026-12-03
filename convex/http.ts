@@ -161,18 +161,10 @@ async function buildSubmitArgs(
 
 async function uploadScreenshot(
   ctx: ActionCtx,
-  screenshot: ScreenshotAttachment,
+  { dataUrl, ...metadata }: ScreenshotAttachment,
 ): Promise<StorageScreenshot | null> {
-  const storageId = await uploadDataUrl(ctx, screenshot.dataUrl);
-
-  return storageId
-    ? {
-        storageId,
-        capturedAt: screenshot.capturedAt,
-        width: screenshot.width,
-        height: screenshot.height,
-      }
-    : null;
+  const storageId = await uploadDataUrl(ctx, dataUrl);
+  return storageId ? { ...metadata, storageId } : null;
 }
 
 async function uploadDataUrl(

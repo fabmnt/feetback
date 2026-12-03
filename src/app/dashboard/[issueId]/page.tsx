@@ -1,9 +1,8 @@
-import { DashboardIssueDetail } from "./issue-detail";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Feedback Issue | Feetback",
-};
+import { inboxHref } from "../_inbox/inbox-url";
 
+/** Keeps old issue links working: issues now open inside the Inbox. */
 export default async function DashboardIssuePage({
   params,
 }: {
@@ -11,5 +10,5 @@ export default async function DashboardIssuePage({
 }) {
   const { issueId } = await params;
 
-  return <DashboardIssueDetail issueId={issueId} />;
+  redirect(inboxHref({ issue: issueId }));
 }
