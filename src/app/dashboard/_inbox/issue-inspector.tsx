@@ -25,10 +25,12 @@ import { ReportCard } from "./report-card";
 export function IssueInspector({
   issueId,
   onBack,
+  onUnavailable,
   onOpenIssue,
 }: {
   issueId: string;
   onBack: () => void;
+  onUnavailable: () => void;
   onOpenIssue: (issueId: string) => void;
 }) {
   const detail = useQuery(api.dashboard.getIssue, { issueId });
@@ -51,7 +53,11 @@ export function IssueInspector({
           Feedback Issue not found. Its feedback may have been grouped into
           another issue.
         </p>
-        <Button variant="outline" className="rounded-lg" onClick={onBack}>
+        <Button
+          variant="outline"
+          className="rounded-lg"
+          onClick={onUnavailable}
+        >
           Back to Inbox
         </Button>
       </div>
@@ -101,7 +107,7 @@ function IssueWorkspace({
 
   const split = (itemId: Id<"feedbackItems">) =>
     run(async () => {
-      setSplitIssueId(await splitItem({ itemId }));
+      setSplitIssueId(await splitItem({ itemId, sourceIssueId: issue._id }));
     }, "The report could not be split. Please try again.");
 
   return (

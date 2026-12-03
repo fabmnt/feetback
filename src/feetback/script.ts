@@ -88,7 +88,7 @@ type FeetbackApi = {
 
 type ScreenshotState =
   | { status: "idle"; attachment: null }
-  | { status: "capturing"; attachment: null }
+  | { status: "capturing"; attachment: ScreenshotAttachment | null }
   | { status: "captured"; attachment: ScreenshotAttachment }
   | { status: "removed"; attachment: null }
   | { status: "failed"; attachment: null };
@@ -218,7 +218,7 @@ export function initFeetbackScript(win: Window = window) {
                       <span>${messages.screenshotStatus[state.screenshot.status]}</span>
                     </div>
                     ${renderScreenshotPreview(state.screenshot, messages.screenshotPreviewAlt)}
-                    ${state.screenshot.status === "captured" ? `<button class="ghost-button" data-action="remove-screenshot" type="button">${messages.remove}</button>` : ""}
+                    ${state.screenshot.attachment ? `<button class="ghost-button" data-action="remove-screenshot" type="button">${messages.remove}</button>` : ""}
                   </div>
 
                   <div class="context-panel">
@@ -297,23 +297,39 @@ export function initFeetbackScript(win: Window = window) {
       });
   }
 
-  async function captureScreenshot() {
-    if (state.screenshot.status !== "idle") {
+  async function captureScreenshot(selectedElement?: Element) {
+    if (
+      state.screenshot.status === "removed" ||
+      (!selectedElement && state.screenshot.status !== "idle")
+    ) {
       return;
     }
 
-    state.screenshot = { status: "capturing", attachment: null };
+    const previous = state.screenshot.attachment;
+    const fallback = previous && {
+      ...previous,
+      selectedElementBounds: undefined,
+    };
+    const capture = { status: "capturing", attachment: fallback } as const;
+    state.screenshot = capture;
     render();
 
     try {
-      const attachment = await captureScreenshotAttachment(doc);
+      const attachment = await captureScreenshotAttachment(
+        doc,
+        selectedElement,
+      );
+      if (state.screenshot !== capture) return;
 
       state.screenshot = {
         status: "captured",
         attachment,
       };
     } catch {
-      state.screenshot = { status: "failed", attachment: null };
+      if (state.screenshot !== capture) return;
+      state.screenshot = fallback
+        ? { status: "captured", attachment: fallback }
+        : { status: "failed", attachment: null };
     }
 
     render();
@@ -374,6 +390,7 @@ export function initFeetbackScript(win: Window = window) {
       stopElementSelection();
       state.isOpen = true;
       render();
+      if (candidate) void captureScreenshot(candidate);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -453,6 +470,7 @@ export function initFeetbackScript(win: Window = window) {
     state.submission = { status: "submitting", message: messages.sending };
     render();
 
+    const screenshot = state.screenshot.attachment;
     const submission: FeedbackSubmission = {
       clientKey: settings.clientKey,
       content: state.content.trim(),
@@ -469,10 +487,14 @@ export function initFeetbackScript(win: Window = window) {
           height: win.innerHeight,
         },
       },
-      screenshot:
-        state.screenshot.status === "captured"
-          ? state.screenshot.attachment
-          : null,
+      screenshot: screenshot
+        ? {
+            ...screenshot,
+            selectedElementBounds: state.selectedElement
+              ? screenshot.selectedElementBounds
+              : undefined,
+          }
+        : null,
       selectedElement: state.selectedElement,
       uploadedImages: state.uploadedImages,
     };
@@ -552,7 +574,7 @@ function normalizeSettings(
 }
 
 function renderScreenshotPreview(screenshot: ScreenshotState, alt: string) {
-  if (screenshot.status !== "captured") {
+  if (!screenshot.attachment) {
     return "";
   }
 

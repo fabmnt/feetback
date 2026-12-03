@@ -91,6 +91,7 @@ const mediaMetadata = v.object({
   width: v.optional(v.number()),
   height: v.optional(v.number()),
   capturedAt: v.optional(v.string()),
+  selectedElementBounds: elementContext.fields.boundingBox,
 });
 
 export default defineSchema({
@@ -147,7 +148,13 @@ export default defineSchema({
     .index("by_customerId_and_itemCount", ["customerId", "itemCount"])
     .searchIndex("search_summary", {
       searchField: "summary",
-      filterFields: ["customerId"],
+      filterFields: [
+        "customerId",
+        "status",
+        "priority",
+        "primaryFeedbackType",
+        "needsReview",
+      ],
     }),
 
   issueCustomerApps: defineTable({

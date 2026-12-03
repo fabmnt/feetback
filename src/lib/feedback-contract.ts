@@ -53,6 +53,15 @@ const pageContextSchema = z
   })
   .strict();
 
+const boundingBoxSchema = z
+  .object({
+    x: z.number().finite(),
+    y: z.number().finite(),
+    width: z.number().finite(),
+    height: z.number().finite(),
+  })
+  .strict();
+
 const screenshotSchema = z
   .object({
     dataUrl: z
@@ -69,6 +78,7 @@ const screenshotSchema = z
       .min(1, "screenshot.capturedAt is required when screenshot is provided."),
     width: z.number().finite().optional(),
     height: z.number().finite().optional(),
+    selectedElementBounds: boundingBoxSchema.optional(),
   })
   .strict();
 
@@ -83,15 +93,7 @@ const selectedElementSchema = z
       ),
     label: optionalTrimmedStringSchema,
     selectorPath: optionalTrimmedStringSchema,
-    boundingBox: z
-      .object({
-        x: z.number().finite(),
-        y: z.number().finite(),
-        width: z.number().finite(),
-        height: z.number().finite(),
-      })
-      .strict()
-      .optional(),
+    boundingBox: boundingBoxSchema.optional(),
     highlightContext: optionalTrimmedStringSchema,
   })
   .strict();

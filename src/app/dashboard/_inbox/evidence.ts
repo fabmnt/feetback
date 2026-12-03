@@ -6,59 +6,28 @@ import type { IssueReport, ReportMedia } from "./issue-types";
 
 type ImageBox = { left: string; top: string; width: string; height: string };
 
-// Device pixel ratios come in steps of 0.25; this absorbs rounding.
-const PIXEL_RATIO_STEP = 0.25;
-const PIXEL_RATIO_TOLERANCE = 0.02;
-
-/**
- * Where the Selected Element is inside a Screenshot, in CSS percentages.
- *
- * The bounding box is relative to the viewport but the Screenshot shows the
- * whole page, and the scroll position is not stored. The place is therefore
- * only known when the page fits the viewport; otherwise returns null.
- */
 export function locateSelectedElement(
-  item: Pick<IssueReport, "pageContext" | "selectedElement">,
-  media: Pick<ReportMedia, "kind" | "width" | "height">,
+  media: Pick<
+    ReportMedia,
+    "kind" | "width" | "height" | "selectedElementBounds"
+  >,
 ): ImageBox | null {
-  const box = item.selectedElement?.boundingBox;
-  const viewport = item.pageContext?.viewport;
+  const { selectedElementBounds: box, width, height } = media;
 
-  if (
-    media.kind !== "screenshot" ||
-    !box ||
-    !viewport?.width ||
-    !media.width ||
-    !media.height
-  ) {
-    return null;
-  }
+  if (media.kind !== "screenshot" || !box || !width || !height) return null;
 
-  const pixelRatio = media.width / viewport.width;
-  const nearestRatio =
-    Math.round(pixelRatio / PIXEL_RATIO_STEP) * PIXEL_RATIO_STEP;
-  const isFullWidth =
-    nearestRatio > 0 &&
-    Math.abs(pixelRatio - nearestRatio) <= PIXEL_RATIO_TOLERANCE;
-  const imageHeight = media.height / pixelRatio;
-  const fitsViewport =
-    imageHeight <= viewport.height * (1 + PIXEL_RATIO_TOLERANCE);
-  const isInsideImage =
-    box.x >= 0 &&
-    box.y >= 0 &&
-    box.x + box.width <= viewport.width &&
-    box.y + box.height <= imageHeight;
-
-  if (!isFullWidth || !fitsViewport || !isInsideImage) {
-    return null;
-  }
+  const left = Math.max(0, box.x);
+  const top = Math.max(0, box.y);
+  const visibleWidth = Math.min(width, box.x + box.width) - left;
+  const visibleHeight = Math.min(height, box.y + box.height) - top;
+  if (!(visibleWidth > 0 && visibleHeight > 0)) return null;
 
   const percent = (value: number, total: number) => `${(value / total) * 100}%`;
   return {
-    left: percent(box.x, viewport.width),
-    top: percent(box.y, imageHeight),
-    width: percent(box.width, viewport.width),
-    height: percent(box.height, imageHeight),
+    left: percent(left, width),
+    top: percent(top, height),
+    width: percent(visibleWidth, width),
+    height: percent(visibleHeight, height),
   };
 }
 

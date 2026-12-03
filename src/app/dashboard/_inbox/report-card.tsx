@@ -40,6 +40,7 @@ export function ReportCard({
     <article className="rounded-xl border border-line bg-paper p-4">
       <header className="flex min-h-7 flex-wrap items-center gap-x-2 text-ink-soft text-xs">
         <span className="break-all font-semibold text-ink">{reporter}</span>
+        <span>{formatLabel(item.type)}</span>
         {appName ? <span>{appName}</span> : null}
         <time
           dateTime={item.submittedAt}
@@ -89,7 +90,7 @@ function ReportMediaList({ item }: { item: IssueReport }) {
           key={url}
           media={media}
           url={url}
-          highlight={locateSelectedElement(item, media)}
+          highlight={locateSelectedElement(media)}
         />
       ))}
     </div>
@@ -147,7 +148,7 @@ function TriageBreakdown({ item }: { item: IssueReport }) {
     <div className="flex flex-col gap-2 text-xs md:col-start-2">
       <p className="text-ink-soft">AI confidence</p>
       <ConfidenceMeter
-        label={`Type: ${formatLabel(item.type)}`}
+        label="Type"
         name="Type confidence"
         value={triage.typeConfidence}
       />

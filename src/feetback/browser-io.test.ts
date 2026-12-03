@@ -78,6 +78,43 @@ describe("Feetback browser IO", () => {
     );
   });
 
+  it("records the selected element's box from the captured page at its actual scale", async () => {
+    const masked = document.createElement("button");
+    masked.setAttribute("data-feetback-mask", "");
+    const selected = document.createElement("button");
+    const frame = document.createElement("iframe");
+    document.body.append(masked, selected, frame);
+    const clonedDocument = frame.contentDocument;
+    const cloneWindow = clonedDocument?.defaultView;
+    if (!clonedDocument || !cloneWindow)
+      throw new Error("Missing screenshot frame.");
+
+    const clonedElement = clonedDocument.createElement("button");
+    clonedDocument.body.append(clonedElement);
+    vi.spyOn(window, "devicePixelRatio", "get").mockReturnValue(1.3);
+    vi.spyOn(cloneWindow, "scrollX", "get").mockReturnValue(100);
+    vi.spyOn(cloneWindow, "scrollY", "get").mockReturnValue(600);
+    vi.spyOn(clonedElement, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(20, 50, 50, 20),
+    );
+    vi.mocked(html2canvas).mockImplementation(async (_element, options) => {
+      expect(options?.ignoreElements?.(masked)).toBe(true);
+      expect(options?.scale).toBe(1.3);
+      await options?.onclone?.(clonedDocument, clonedDocument.body);
+      return createCanvasResult({
+        dataUrl: "data:image/png;base64,YQ==",
+        width: 1300,
+        height: 2600,
+      });
+    });
+
+    expect(await captureScreenshotAttachment(document, selected)).toMatchObject(
+      {
+        selectedElementBounds: { x: 156, y: 845, width: 65, height: 26 },
+      },
+    );
+  });
+
   it("propagates aborted screenshot capture failures", async () => {
     vi.mocked(html2canvas).mockRejectedValue(
       new DOMException("Capture aborted.", "AbortError"),

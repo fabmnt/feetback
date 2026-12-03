@@ -1,6 +1,6 @@
-import { ConvexError, v } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Doc } from "./_generated/dataModel";
 import {
   internalMutation,
   internalQuery,
@@ -70,6 +70,7 @@ const screenshot = v.object({
   capturedAt: v.string(),
   width: v.optional(v.number()),
   height: v.optional(v.number()),
+  selectedElementBounds: selectedElement.fields.boundingBox,
 });
 
 const uploadedImage = v.object({
@@ -88,6 +89,7 @@ const mediaMetadata = v.object({
   width: v.optional(v.number()),
   height: v.optional(v.number()),
   capturedAt: v.optional(v.string()),
+  selectedElementBounds: screenshot.fields.selectedElementBounds,
 });
 
 const publicFeedbackItem = v.object({
@@ -342,28 +344,15 @@ function buildGroupingKey(content: string, type: string) {
 }
 
 function buildMediaMetadata(args: {
-  screenshot?: {
-    storageId: Id<"_storage">;
-    capturedAt: string;
-    width?: number;
-    height?: number;
-  } | null;
-  uploadedImages?: Array<{
-    name: string;
-    type: string;
-    size: number;
-    storageId: Id<"_storage">;
-  }>;
+  screenshot?: Infer<typeof screenshot> | null;
+  uploadedImages?: Array<Infer<typeof uploadedImage>>;
 }) {
   return [
     ...(args.screenshot
       ? [
           {
             kind: "screenshot" as const,
-            storageId: args.screenshot.storageId,
-            capturedAt: args.screenshot.capturedAt,
-            width: args.screenshot.width,
-            height: args.screenshot.height,
+            ...args.screenshot,
           },
         ]
       : []),

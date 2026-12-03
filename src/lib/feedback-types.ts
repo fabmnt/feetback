@@ -85,6 +85,7 @@ export type ScreenshotAttachment = {
   capturedAt: string;
   width?: number;
   height?: number;
+  selectedElementBounds?: NonNullable<ElementContext["boundingBox"]>;
 };
 
 export type UploadedImage = {

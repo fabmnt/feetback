@@ -24,12 +24,11 @@ export function DashboardInbox() {
   const issues = usePaginatedQuery(api.dashboard.listIssues, queryArgs, {
     initialNumItems: ISSUE_PAGE_SIZE,
   });
-  const defaultIssueId = useDefaultIssueId(
+  const [defaultIssueId, resetDefaultIssue] = useDefaultIssueId(
     JSON.stringify(queryArgs),
     issues.status === "LoadingFirstPage" ? undefined : issues.results[0]?._id,
   );
   const shownIssueId = state.issue ?? defaultIssueId;
-  const { loadMore } = issues;
 
   useEffect(() => {
     if (apps === undefined || apps.length > 0) {
@@ -41,15 +40,17 @@ export function DashboardInbox() {
     });
   }, [apps, ensureDemoData]);
 
-  // Pages filtered by Customer App can come back short or even empty while
-  // more results remain.
-  const isShortPage =
-    issues.status === "CanLoadMore" && issues.results.length < ISSUE_PAGE_SIZE;
-  useEffect(() => {
-    if (isShortPage) {
-      loadMore(ISSUE_PAGE_SIZE);
+  const leaveMissingIssue = () => {
+    const defaultIsInQueue = issues.results.some(
+      ({ _id }) => _id === defaultIssueId,
+    );
+    if (shownIssueId === defaultIssueId || !defaultIsInQueue) {
+      resetDefaultIssue(
+        issues.results.find(({ _id }) => _id !== shownIssueId)?._id,
+      );
     }
-  }, [isShortPage, loadMore]);
+    replaceIssue(undefined);
+  };
 
   useTriageShortcuts({
     onMove: (step) => {
@@ -76,7 +77,6 @@ export function DashboardInbox() {
           apps={apps ?? []}
           state={state}
           issues={issues}
-          isSearchingMore={isShortPage}
           pageSize={ISSUE_PAGE_SIZE}
           selectedIssueId={shownIssueId}
           searchRef={searchRef}
@@ -96,6 +96,7 @@ export function DashboardInbox() {
             key={shownIssueId}
             issueId={shownIssueId}
             onBack={() => replaceIssue(undefined)}
+            onUnavailable={leaveMissingIssue}
             onOpenIssue={openIssue}
           />
         ) : (
@@ -131,14 +132,25 @@ function toQueryArgs(
 /**
  * The issue shown before the User picks one: the first of the list. It stays
  * the same when the list changes live, so an action never lands on another
- * issue than the one being read; only a new list picks a new default.
+ * issue than the one being read. Returning explicitly can release the pin.
  */
 function useDefaultIssueId(listKey: string, firstIssueId: string | undefined) {
-  const [pinned, setPinned] = useState<{ listKey: string; issueId: string }>();
+  const [pinned, setPinned] = useState<{
+    listKey: string;
+    issueId?: string;
+    dismissed?: boolean;
+  }>({ listKey, issueId: firstIssueId });
 
-  if (firstIssueId && pinned?.listKey !== listKey) {
+  if (
+    pinned.listKey !== listKey ||
+    (!pinned.issueId && !pinned.dismissed && firstIssueId)
+  ) {
     setPinned({ listKey, issueId: firstIssueId });
   }
 
-  return pinned?.listKey === listKey ? pinned.issueId : undefined;
+  return [
+    pinned.listKey === listKey ? pinned.issueId : undefined,
+    (issueId: string | undefined) =>
+      setPinned({ listKey, issueId, dismissed: !issueId }),
+  ] as const;
 }

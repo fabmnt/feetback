@@ -76,7 +76,10 @@ export const mergeIssues = mutation({
  * the new issue's id.
  */
 export const splitItem = mutation({
-  args: { itemId: v.id("feedbackItems") },
+  args: {
+    itemId: v.id("feedbackItems"),
+    sourceIssueId: v.id("feedbackIssues"),
+  },
   returns: v.id("feedbackIssues"),
   handler: async (ctx, args) => {
     const item = await ctx.db.get(args.itemId);
@@ -89,6 +92,12 @@ export const splitItem = mutation({
       ctx,
       item.issueId,
     );
+
+    if (source._id !== args.sourceIssueId) {
+      throw new ConvexError(
+        "The report has moved. Open its current issue to split it.",
+      );
+    }
 
     if (source.itemCount < 2) {
       throw new ConvexError("The only report of an issue cannot be split.");

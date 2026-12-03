@@ -26,6 +26,9 @@ export function ReportImage({
     media.kind === "screenshot"
       ? "Screenshot"
       : (media.name ?? "Uploaded image");
+  const isLocalDevelopmentImage =
+    process.env.NODE_ENV === "development" &&
+    /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\//.test(url);
   const marker = highlight ? (
     <span
       aria-hidden="true"
@@ -50,6 +53,7 @@ export function ReportImage({
           src={url}
           alt=""
           fill
+          unoptimized={isLocalDevelopmentImage}
           sizes="176px"
           className="object-cover object-top"
         />

@@ -2,19 +2,25 @@ import { describe, expect, it } from "vitest";
 
 import { describeBrowser, locateSelectedElement } from "./evidence";
 
-const item = {
-  pageContext: { viewport: { width: 1000, height: 800 } },
-  selectedElement: {
-    tagName: "button",
-    boundingBox: { x: 100, y: 200, width: 50, height: 40 },
-  },
-};
-
-const screenshot = { kind: "screenshot", width: 2000, height: 1600 } as const;
+const screenshot = {
+  kind: "screenshot",
+  width: 2000,
+  height: 1600,
+  selectedElementBounds: { x: 200, y: 400, width: 100, height: 80 },
+} as const;
 
 describe("Selected Element in a Screenshot", () => {
-  it("is placed in percentages, whatever the device pixel ratio", () => {
-    expect(locateSelectedElement(item, screenshot)).toEqual({
+  it("does not guess the scale from the width of an older screenshot", () => {
+    expect(
+      locateSelectedElement({
+        ...screenshot,
+        selectedElementBounds: undefined,
+      }),
+    ).toBeNull();
+  });
+
+  it("uses the full image dimensions to place the marker", () => {
+    expect(locateSelectedElement(screenshot)).toEqual({
       left: "10%",
       top: "25%",
       width: "5%",
@@ -23,26 +29,34 @@ describe("Selected Element in a Screenshot", () => {
   });
 
   it.each([
-    ["the page is taller than the viewport", { ...screenshot, height: 4000 }],
-    ["the image does not span the viewport", { ...screenshot, width: 1240 }],
     ["the image size is unknown", { kind: "screenshot" } as const],
     [
       "the image was uploaded",
       { ...screenshot, kind: "uploaded_image" } as const,
     ],
   ])("is not marked when %s", (_, media) => {
-    expect(locateSelectedElement(item, media)).toBeNull();
+    expect(locateSelectedElement(media)).toBeNull();
   });
 
   it("is not marked when it is outside the image", () => {
     const outside = {
-      ...item,
-      selectedElement: {
-        tagName: "button",
-        boundingBox: { x: 100, y: -20, width: 50, height: 40 },
-      },
+      ...screenshot,
+      selectedElementBounds: { x: 100, y: -40, width: 50, height: 20 },
     };
-    expect(locateSelectedElement(outside, screenshot)).toBeNull();
+    expect(locateSelectedElement(outside)).toBeNull();
+  });
+
+  it("clips an element partly outside the image", () => {
+    const partial = {
+      ...screenshot,
+      selectedElementBounds: { x: 200, y: -80, width: 100, height: 160 },
+    };
+    expect(locateSelectedElement(partial)).toEqual({
+      left: "10%",
+      top: "0%",
+      width: "5%",
+      height: "5%",
+    });
   });
 });
 

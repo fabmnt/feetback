@@ -149,6 +149,39 @@ describe("Inbox filters", () => {
     ).toEqual(["mobile"]);
   });
 
+  it("continues after a bounded page with no matching issues", async () => {
+    const { t, owner, addIssue, webAppId } = await setup();
+    const { issueId } = await addIssue("match", [{ day: 1, appId: webAppId }], {
+      status: "planned",
+    });
+    await t.run(async (ctx) => {
+      const match = await ctx.db.get(issueId);
+      if (!match) throw new Error("Missing test fixture.");
+      const { _id, _creationTime, ...fields } = match;
+      for (let index = 0; index < 300; index++) {
+        await ctx.db.insert("feedbackIssues", {
+          ...fields,
+          groupingKey: `noise ${index}`,
+          status: "open",
+          signalScore: 50,
+        });
+      }
+    });
+
+    const first = await owner.query(api.dashboard.listIssues, {
+      status: "planned",
+      paginationOpts: { numItems: 10, cursor: null },
+    });
+    expect(first.page).toEqual([]);
+    expect(first.isDone).toBe(false);
+
+    const next = await owner.query(api.dashboard.listIssues, {
+      status: "planned",
+      paginationOpts: { numItems: 10, cursor: first.continueCursor },
+    });
+    expect(next.page.map(({ _id }) => _id)).toEqual([issueId]);
+  });
+
   it("never shows or counts issues of another Customer", async () => {
     const { addIssue, stranger, webAppId } = await setup();
     await addIssue("private", [{ day: 1, appId: webAppId }], {
@@ -165,6 +198,17 @@ describe("Inbox filters", () => {
   it("returns null when the URL holds an invalid issue id", async () => {
     const { getIssue } = await setup();
     expect(await getIssue("not-an-id")).toBeNull();
+  });
+
+  it("returns null for an issue the viewer cannot open", async () => {
+    const { addIssue, stranger, webAppId } = await setup();
+    const { issueId } = await addIssue("private", [
+      { day: 1, appId: webAppId },
+    ]);
+
+    expect(
+      await stranger.query(api.dashboard.getIssue, { issueId }),
+    ).toBeNull();
   });
 });
 
@@ -258,6 +302,24 @@ describe("Merging issues", () => {
 });
 
 describe("Splitting a report", () => {
+  it("rejects a split from an issue that has since been merged", async () => {
+    const { owner, addIssue, getIssue, webAppId } = await setup();
+    const source = await addIssue("source", [{ day: 1, appId: webAppId }]);
+    const target = await addIssue("target", [{ day: 2, appId: webAppId }]);
+    await owner.mutation(api.issueGrouping.mergeIssues, {
+      sourceIssueId: source.issueId,
+      targetIssueId: target.issueId,
+    });
+
+    await expect(
+      owner.mutation(api.issueGrouping.splitItem, {
+        itemId: source.itemIds[0],
+        sourceIssueId: source.issueId,
+      }),
+    ).rejects.toThrow("The report has moved");
+    expect((await getIssue(target.issueId))?.issue.itemCount).toBe(2);
+  });
+
   it("creates a reviewed issue and updates the one it leaves", async () => {
     const { owner, addIssue, getIssue, webAppId, mobileAppId } = await setup();
     const { issueId, itemIds } = await addIssue(
@@ -271,6 +333,7 @@ describe("Splitting a report", () => {
 
     const newIssueId = await owner.mutation(api.issueGrouping.splitItem, {
       itemId: itemIds[1],
+      sourceIssueId: issueId,
     });
 
     const source = await getIssue(issueId);
@@ -298,7 +361,10 @@ describe("Splitting a report", () => {
       { day: 2, appId: webAppId },
     ]);
 
-    await owner.mutation(api.issueGrouping.splitItem, { itemId: itemIds[0] });
+    await owner.mutation(api.issueGrouping.splitItem, {
+      itemId: itemIds[0],
+      sourceIssueId: issueId,
+    });
 
     const source = await getIssue(issueId);
     expect(source?.affectedApps.map(({ name }) => name)).toEqual(["web"]);
@@ -306,22 +372,30 @@ describe("Splitting a report", () => {
 
   it("rejects the only report of an issue", async () => {
     const { owner, addIssue, webAppId } = await setup();
-    const { itemIds } = await addIssue("one", [{ day: 1, appId: webAppId }]);
+    const { issueId, itemIds } = await addIssue("one", [
+      { day: 1, appId: webAppId },
+    ]);
 
     await expect(
-      owner.mutation(api.issueGrouping.splitItem, { itemId: itemIds[0] }),
+      owner.mutation(api.issueGrouping.splitItem, {
+        itemId: itemIds[0],
+        sourceIssueId: issueId,
+      }),
     ).rejects.toThrow("cannot be split");
   });
 
   it("rejects a report of another Customer", async () => {
     const { stranger, addIssue, webAppId } = await setup();
-    const { itemIds } = await addIssue("two", [
+    const { issueId, itemIds } = await addIssue("two", [
       { day: 1, appId: webAppId },
       { day: 2, appId: webAppId },
     ]);
 
     await expect(
-      stranger.mutation(api.issueGrouping.splitItem, { itemId: itemIds[0] }),
+      stranger.mutation(api.issueGrouping.splitItem, {
+        itemId: itemIds[0],
+        sourceIssueId: issueId,
+      }),
     ).rejects.toThrow("Unauthorized");
   });
 });

@@ -186,6 +186,7 @@ const SORT_INDEXES = {
 
 // The Inbox shows "99+" above this, so larger counts are never read.
 const REVIEW_COUNT_LIMIT = 100;
+const MAX_INBOX_ROWS_PER_PAGE = 240;
 
 /**
  * Lists the Customer's Feedback Issues. Filters can be combined with each
@@ -228,42 +229,50 @@ export const listIssues = query({
     const search = args.search?.trim();
     const issues = ctx.db.query("feedbackIssues");
     const orderedIssues = search
-      ? issues.withSearchIndex("search_summary", (q) =>
-          q.search("summary", search).eq("customerId", customerId),
-        )
+      ? issues.withSearchIndex("search_summary", (q) => {
+          let match = q.search("summary", search).eq("customerId", customerId);
+          if (args.status) match = match.eq("status", args.status);
+          if (args.priority) match = match.eq("priority", args.priority);
+          if (args.primaryFeedbackType) {
+            match = match.eq("primaryFeedbackType", args.primaryFeedbackType);
+          }
+          if (args.needsReview) match = match.eq("needsReview", true);
+          return match;
+        })
       : issues
           .withIndex(SORT_INDEXES[args.sort ?? "signal"], (q) =>
             q.eq("customerId", customerId),
           )
-          .order("desc");
-    const result = await orderedIssues
-      .filter((q) =>
-        q.and(
-          args.status ? q.eq(q.field("status"), args.status) : true,
-          args.priority ? q.eq(q.field("priority"), args.priority) : true,
-          args.primaryFeedbackType
-            ? q.eq(q.field("primaryFeedbackType"), args.primaryFeedbackType)
-            : true,
-          args.needsReview ? q.eq(q.field("needsReview"), true) : true,
-        ),
-      )
-      .paginate(args.paginationOpts);
-    const page = await Promise.all(
-      result.page.map(async (issue) => {
-        if (
-          customerAppId &&
-          !(await isIssueInCustomerApp(ctx, issue._id, customerAppId))
-        ) {
-          return null;
-        }
-        return {
-          ...issue,
-          affectedApps: await affectedAppsForIssue(ctx, issue._id),
-        };
-      }),
+          .order("desc")
+          .filter((q) =>
+            q.and(
+              args.status ? q.eq(q.field("status"), args.status) : true,
+              args.priority ? q.eq(q.field("priority"), args.priority) : true,
+              args.primaryFeedbackType
+                ? q.eq(q.field("primaryFeedbackType"), args.primaryFeedbackType)
+                : true,
+              args.needsReview ? q.eq(q.field("needsReview"), true) : true,
+            ),
+          );
+    const result = await orderedIssues.paginate({
+      ...args.paginationOpts,
+      maximumRowsRead: Math.min(
+        args.paginationOpts.maximumRowsRead ?? MAX_INBOX_ROWS_PER_PAGE,
+        MAX_INBOX_ROWS_PER_PAGE,
+      ),
+    });
+    if (!customerAppId) return result;
+
+    const included = await Promise.all(
+      result.page.map((issue) =>
+        isIssueInCustomerApp(ctx, issue._id, customerAppId),
+      ),
     );
 
-    return { ...result, page: page.filter((issue) => issue !== null) };
+    return {
+      ...result,
+      page: result.page.filter((_, index) => included[index]),
+    };
   },
 });
 
@@ -312,11 +321,11 @@ export const getIssue = query({
 
     // AI triage and merges delete issues whose items join another issue, so a
     // dashboard page can outlive the issue it shows.
-    if (!issueId || !(await ctx.db.get(issueId))) {
-      return null;
-    }
+    if (!issueId) return null;
 
-    const { issue } = await ensureIssueBelongsToViewer(ctx, issueId);
+    const customerId = await getViewerCustomerId(ctx);
+    const issue = await ctx.db.get(issueId);
+    if (!issue || issue.customerId !== customerId) return null;
     const itemDocs = await ctx.db
       .query("feedbackItems")
       .withIndex("by_issueId", (q) => q.eq("issueId", issue._id))
