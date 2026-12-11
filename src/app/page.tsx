@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroScene } from "@/app/_landing/hero-scene";
 import styles from "@/app/_landing/landing.module.css";
+import {
+  LandingHeaderAuth,
+  LandingSignUpCta,
+} from "@/app/_landing/landing-auth-actions";
 import { EMBED_SNIPPET } from "@/app/_landing/landing-content";
 import { LANDING_COPY, type LandingCopy } from "@/app/_landing/landing-copy";
 import { FeetbackEmbed } from "@/app/feetback-embed";
@@ -24,7 +28,7 @@ export async function generateMetadata({
 }
 
 const primaryLinkClass =
-  "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full border-2 border-(--lp-grape) bg-(--lp-grape) px-6 font-bold text-white transition-colors hover:bg-(--lp-grape-deep)";
+  "inline-flex h-12 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-2 border-(--lp-grape) bg-(--lp-grape) px-6 font-bold text-white transition-colors hover:bg-(--lp-grape-deep)";
 const secondaryLinkClass =
   "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full border-2 border-(--lp-ink) px-6 font-bold transition-colors hover:bg-(--lp-ink) hover:text-white";
 
@@ -35,7 +39,6 @@ const secondaryLinkClass =
 export default async function Home({ searchParams }: HomeProps) {
   const locale = await getRequestLocale((await searchParams).lang);
   const copy = LANDING_COPY[locale];
-  const requestAccessHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(copy.requestAccessSubject)}`;
 
   return (
     <div lang={locale} className={cn(styles.page, "min-h-svh")}>
@@ -56,12 +59,11 @@ export default async function Home({ searchParams }: HomeProps) {
           >
             {copy.tryTheDemo}
           </Link>
-          <a
-            href={requestAccessHref}
-            className="inline-flex h-10 items-center rounded-full bg-(--lp-ink) px-4 font-bold text-sm text-white transition-colors hover:bg-(--lp-grape)"
-          >
-            {copy.requestAccess}
-          </a>
+          <LandingHeaderAuth
+            signInLabel={copy.signIn}
+            signUpLabel={copy.signUp}
+            openDashboardLabel={copy.openDashboard}
+          />
         </nav>
       </header>
 
@@ -80,9 +82,11 @@ export default async function Home({ searchParams }: HomeProps) {
               {copy.heroText}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <a href={requestAccessHref} className={primaryLinkClass}>
-                {copy.startCollecting}
-              </a>
+              <LandingSignUpCta
+                signUpLabel={copy.startCollecting}
+                openDashboardLabel={copy.openDashboard}
+                className={primaryLinkClass}
+              />
               <Link href="/demo/customer-app" className={secondaryLinkClass}>
                 {copy.tryTheDemoApp}
               </Link>
@@ -142,12 +146,11 @@ export default async function Home({ searchParams }: HomeProps) {
               >
                 {copy.ctaTitle}
               </h2>
-              <a
-                href={requestAccessHref}
-                className="inline-flex h-14 shrink-0 items-center rounded-full bg-(--lp-sun) px-8 font-extrabold text-(--lp-ink) text-lg transition-transform hover:-rotate-2"
-              >
-                {copy.requestAccess}
-              </a>
+              <LandingSignUpCta
+                signUpLabel={copy.signUp}
+                openDashboardLabel={copy.openDashboard}
+                className="inline-flex h-14 shrink-0 cursor-pointer items-center rounded-full bg-(--lp-sun) px-8 font-extrabold text-(--lp-ink) text-lg transition-transform hover:-rotate-2"
+              />
             </div>
           </div>
         </section>

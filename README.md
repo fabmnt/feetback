@@ -20,13 +20,29 @@ pnpm typecheck
 pnpm test
 ```
 
-The app requires these public environment variables:
+The app requires these Next.js public environment variables:
 
 - `NEXT_PUBLIC_CONVEX_URL` points at the Convex deployment.
 - `NEXT_PUBLIC_CONVEX_SITE_URL` points at the Convex HTTP site URL.
-- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` enables Clerk authentication for the Dashboard.
+- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` enables Clerk authentication for the landing page and Dashboard.
 
-`convex dev` sets the two Convex variables in `.env.local`. Add the Clerk publishable key from the Clerk instance configured in `convex/auth.config.ts`. Without that key, the Dashboard stays in demo mode.
+`convex dev` sets the two Convex variables in `.env.local`. Without `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, the public landing page and demo app still load, but `/dashboard` stays locked and refuses access until authentication is configured.
+
+### Authentication setup (Clerk + Convex)
+
+Configure Clerk separately for each environment (for example, development and production):
+
+1. **Clerk instance**: Enable **Email + password** (with password recovery enabled) and **Google** OAuth in the Clerk Dashboard.
+2. **Convex JWT template**: In Clerk Dashboard, create a JWT template using the **Convex** preset (template name `convex`) and copy its **Issuer** URL (for example `https://<instance>.clerk.accounts.dev` in development, or your custom Clerk frontend domain in production).
+3. **Convex deployment env var**: Set `CLERK_JWT_ISSUER_DOMAIN` on the matching Convex deployment so `convex/auth.config.ts` trusts only that environment's Clerk issuer:
+
+```bash
+npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<instance>.clerk.accounts.dev
+```
+
+4. **Next.js env var**: Add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` for that same Clerk instance in `.env.local` (or your hosting environment variables).
+
+Sign-up and sign-in from the landing page or `/dashboard` redirect to `/dashboard`, where a Customer workspace and User record are provisioned automatically and idempotently on first login. Signing out from the Dashboard sidebar returns to `/`.
 
 When `pnpm dev` starts, the built-in demo Customer App automatically includes the current Git branch and full commit hash in each Feedback Item. For another Customer App tested locally, include the source revision in the script settings:
 

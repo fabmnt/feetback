@@ -5,9 +5,10 @@ import type { LandingNoteType } from "./landing-content";
 const en = {
   metadataDescription:
     "Collect detailed, categorized feedback from your users with one script tag.",
-  requestAccessSubject: "Feetback access request",
   tryTheDemo: "Try the demo",
-  requestAccess: "Request access",
+  signIn: "Sign in",
+  signUp: "Sign up",
+  openDashboard: "Open dashboard",
   heroTitle: "Feedback walks right in.",
   heroText:
     "Add one script tag to your web app. Your users get a friendly button, and you get every note sorted and ready to fix.",
@@ -70,9 +71,10 @@ export type LandingCopy = typeof en;
 const es: LandingCopy = {
   metadataDescription:
     "Recibe feedback detallado y categorizado de tus usuarios con una sola etiqueta script.",
-  requestAccessSubject: "Solicitud de acceso a Feetback",
   tryTheDemo: "Probar la demo",
-  requestAccess: "Solicitar acceso",
+  signIn: "Iniciar sesión",
+  signUp: "Crear cuenta",
+  openDashboard: "Abrir panel",
   heroTitle: "Feedback llega de inmediato.",
   heroText:
     "Agrega una etiqueta script a tu app web. Tus usuarios obtienen un botón amigable y tú recibes cada nota ordenada y lista para resolver.",
