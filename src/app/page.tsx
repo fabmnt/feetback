@@ -13,6 +13,7 @@ import { bricolage } from "@/app/fonts";
 import { FeedbackTypeSticker } from "@/components/feedback-type-sticker";
 import { FootprintIcon } from "@/components/footprint-icon";
 import { getRequestLocale } from "@/i18n/get-locale";
+import { getLandingClientKey } from "@/lib/landing-embed";
 import { cn } from "@/lib/utils";
 
 const CONTACT_EMAIL = "fabianmontoya2802@gmail.com";
@@ -39,6 +40,7 @@ const secondaryLinkClass =
 export default async function Home({ searchParams }: HomeProps) {
   const locale = await getRequestLocale((await searchParams).lang);
   const copy = LANDING_COPY[locale];
+  const landingClientKey = getLandingClientKey();
 
   return (
     <div lang={locale} className={cn(styles.page, "min-h-svh")}>
@@ -174,15 +176,16 @@ export default async function Home({ searchParams }: HomeProps) {
         </div>
       </footer>
 
-      <FeetbackEmbed
-        settings={{
-          // The landing page collects feedback with the demo Customer App key.
-          clientKey: "demo_customer_app",
-          apiUrl: "/api/feedback",
-          language: locale,
-          theme: { fontFamily: bricolage.style.fontFamily },
-        }}
-      />
+      {landingClientKey ? (
+        <FeetbackEmbed
+          settings={{
+            clientKey: landingClientKey,
+            apiUrl: "/api/feedback",
+            language: locale,
+            theme: { fontFamily: bricolage.style.fontFamily },
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import { Pause, Play, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { Badge } from "@/components/ui/badge";
@@ -40,19 +40,8 @@ function useEmbedOrigin() {
 }
 
 export function CustomerAppsSettings() {
-  const ensureDemoData = useMutation(api.feedback.ensureDemoData);
   const apps = useQuery(api.customerApps.list);
   const embedOrigin = useEmbedOrigin();
-
-  useEffect(() => {
-    if (apps === undefined || apps.length > 0) {
-      return;
-    }
-
-    void ensureDemoData({}).catch((error) => {
-      console.error("Failed to initialize demo data", error);
-    });
-  }, [apps, ensureDemoData]);
 
   return (
     <>

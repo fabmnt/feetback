@@ -6,7 +6,7 @@ The product has three main parts:
 
 - **Embeddable script** (`src/feetback`, built to `public/feetback.js`): a framework-free script Customers embed in their Customer App with a small settings snippet. It renders an isolated Script UI (Shadow DOM) with a feedback button and popover, captures an automatic screenshot, supports element selection and image uploads, and sends Feedback Submissions to the Feetback API.
 - **Customer dashboard** (`src/app/dashboard`): where Users review grouped Feedback Issues, inspect evidence including stored screenshots and uploaded images, and manage Customer Apps (Client Keys, Allowed Origins, and the embed snippet).
-- **Landing page** (planned, `src/app/page.tsx`): the public marketing surface for the product.
+- **Landing page** (`src/app/page.tsx`): the public marketing surface for the product.
 
 ## Development
 
@@ -37,7 +37,7 @@ Configure Clerk separately for each environment (for example, development and pr
 3. **Convex deployment env var**: Set `CLERK_JWT_ISSUER_DOMAIN` on the matching Convex deployment so `convex/auth.config.ts` trusts only that environment's Clerk issuer:
 
 ```bash
-npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<instance>.clerk.accounts.dev
+pnpm exec convex env set CLERK_JWT_ISSUER_DOMAIN https://<instance>.clerk.accounts.dev
 ```
 
 4. **Next.js env var**: Add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` for that same Clerk instance in `.env.local` (or your hosting environment variables).
@@ -58,7 +58,11 @@ window.FeetbackSettings = {
 
 Production settings can omit `developmentContext`.
 
-New Customer Apps start with no Allowed Origins and reject feedback until at least one origin is saved in Dashboard Settings.
+The first-run guide derives an Allowed Origin from the app URL. Copy the snippet into the Customer App and send a report to confirm receipt. You can pause the guide and resume it from the Inbox.
+
+The demo validates submissions without storing them. To collect reports from the landing page, register it separately, allow its origin and configure `FEETBACK_LANDING_CLIENT_KEY` in Next.js. Without a key, the landing page omits the feedback button.
+
+Customer Apps created in Settings start with no Allowed Origins and reject feedback until at least one origin is saved in Dashboard Settings.
 
 Feedback submissions are limited to 10 per minute per Client Key, with a burst capacity of 3. Limited requests return HTTP `429` and a `Retry-After` header.
 

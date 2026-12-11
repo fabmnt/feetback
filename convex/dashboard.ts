@@ -35,24 +35,11 @@ const viewerUser = v.object({
   userId: v.id("users"),
 });
 
-async function getDemoCustomerId(ctx: QueryCtx) {
-  const customer = await ctx.db
-    .query("customers")
-    .withIndex("by_slug", (q) => q.eq("slug", "demo"))
-    .unique();
-
-  if (!customer) {
-    return null;
-  }
-
-  return customer._id;
-}
-
 export async function getViewerCustomerId(ctx: QueryCtx) {
   const identity = await ctx.auth.getUserIdentity();
 
   if (!identity) {
-    return await getDemoCustomerId(ctx);
+    throw new ConvexError("Authentication is required.");
   }
 
   const user = await ctx.db
@@ -63,7 +50,7 @@ export async function getViewerCustomerId(ctx: QueryCtx) {
     .unique();
 
   if (!user) {
-    throw new Error("No Feetback User is linked to this identity.");
+    throw new ConvexError("No Feetback User is linked to this identity.");
   }
 
   return user.customerId;
@@ -139,15 +126,10 @@ export async function ensureIssueBelongsToViewer(
   issueId: Id<"feedbackIssues">,
 ) {
   const customerId = await getViewerCustomerId(ctx);
-
-  if (!customerId) {
-    throw new Error("No Customer is available for this dashboard.");
-  }
-
   const issue = await ctx.db.get(issueId);
 
   if (!issue || issue.customerId !== customerId) {
-    throw new Error("Unauthorized");
+    throw new ConvexError("Unauthorized");
   }
 
   return { customerId, issue };
@@ -207,15 +189,6 @@ export const listIssues = query({
   },
   handler: async (ctx, args) => {
     const customerId = await getViewerCustomerId(ctx);
-
-    if (!customerId) {
-      return {
-        page: [],
-        isDone: true,
-        continueCursor: "",
-      };
-    }
-
     const { customerAppId } = args;
 
     if (customerAppId) {
@@ -296,11 +269,6 @@ export const countIssuesToReview = query({
   returns: v.number(),
   handler: async (ctx) => {
     const customerId = await getViewerCustomerId(ctx);
-
-    if (!customerId) {
-      return 0;
-    }
-
     const issues = await ctx.db
       .query("feedbackIssues")
       .withIndex("by_customerId_and_needsReview", (q) =>
@@ -317,13 +285,13 @@ export const getIssue = query({
     issueId: v.string(),
   },
   handler: async (ctx, args) => {
+    const customerId = await getViewerCustomerId(ctx);
     const issueId = ctx.db.normalizeId("feedbackIssues", args.issueId);
 
     // AI triage and merges delete issues whose items join another issue, so a
     // dashboard page can outlive the issue it shows.
     if (!issueId) return null;
 
-    const customerId = await getViewerCustomerId(ctx);
     const issue = await ctx.db.get(issueId);
     if (!issue || issue.customerId !== customerId) return null;
     const itemDocs = await ctx.db

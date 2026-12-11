@@ -31,13 +31,14 @@ type NavItem = {
   icon: LucideIcon;
   isActive: boolean;
   count?: number;
+  receptionStatus?: "pending" | "receiving" | "paused";
 };
 
 /** A collapsible rail on desktop, a compact top bar on smaller screens. */
 export function DashboardSidebar() {
   const pathname = usePathname();
   const url = parseInboxUrl(new URLSearchParams(useSearchParams()));
-  const apps = useQuery(api.customerApps.list) ?? [];
+  const apps = useQuery(api.onboarding.getAppsReceptionStatus) ?? [];
   const reviewCount = useQuery(api.dashboard.countIssuesToReview) ?? 0;
   const [isCollapsed, setIsCollapsed] = useStoredFlag(COLLAPSED_STORAGE_KEY);
 
@@ -109,13 +110,14 @@ export function DashboardSidebar() {
             </p>
             {apps.map((app) => (
               <SidebarLink
-                key={app._id}
+                key={app.appId}
                 isCollapsed={isCollapsed}
                 item={{
                   label: app.name,
-                  href: inboxHref({ app: app._id }),
+                  href: inboxHref({ app: app.appId }),
                   icon: AppWindow,
-                  isActive: isInbox && url.app === app._id,
+                  isActive: isInbox && url.app === app.appId,
+                  receptionStatus: app.status,
                 }}
               />
             ))}
@@ -162,6 +164,13 @@ function SidebarLink({
   isCollapsed: boolean;
 }) {
   const Icon = item.icon;
+  const status =
+    item.receptionStatus &&
+    {
+      paused: { label: "Reception paused", color: "bg-white/50" },
+      pending: { label: "Pending first feedback", color: "bg-amber-400" },
+      receiving: { label: "Receiving feedback", color: "bg-emerald-400" },
+    }[item.receptionStatus];
 
   return (
     <Link
@@ -185,6 +194,18 @@ function SidebarLink({
       >
         {item.label}
       </span>
+      {status ? (
+        <span
+          role="img"
+          aria-label={status.label}
+          title={status.label}
+          className={cn(
+            "size-2 shrink-0 rounded-full",
+            status.color,
+            isCollapsed && "lg:absolute lg:top-1.5 lg:right-1.5",
+          )}
+        />
+      ) : null}
       {item.count ? (
         <span
           className={cn(

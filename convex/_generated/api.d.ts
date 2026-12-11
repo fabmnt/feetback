@@ -17,6 +17,7 @@ import type * as lib_gemini from "../lib/gemini.js";
 import type * as lib_issues from "../lib/issues.js";
 import type * as lib_triageConfig from "../lib/triageConfig.js";
 import type * as lib_triageDecision from "../lib/triageDecision.js";
+import type * as onboarding from "../onboarding.js";
 import type * as rateLimit from "../rateLimit.js";
 import type * as triage from "../triage.js";
 
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   "lib/issues": typeof lib_issues;
   "lib/triageConfig": typeof lib_triageConfig;
   "lib/triageDecision": typeof lib_triageDecision;
+  onboarding: typeof onboarding;
   rateLimit: typeof rateLimit;
   triage: typeof triage;
 }>;
