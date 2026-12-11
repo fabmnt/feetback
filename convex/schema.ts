@@ -105,6 +105,9 @@ export default defineSchema({
     name: v.string(),
     clientKey: v.string(),
     allowedOrigins: v.array(v.string()),
+    // Defaults to true when omitted so existing Customer Apps stay active.
+    isActive: v.optional(v.boolean()),
+    lastFeedbackAt: v.optional(v.string()),
   })
     .index("by_customerId", ["customerId"])
     .index("by_clientKey", ["clientKey"])
@@ -188,6 +191,7 @@ export default defineSchema({
     .index("by_issueId_and_customerAppId", ["issueId", "customerAppId"])
     .index("by_issueId_and_submittedAt", ["issueId", "submittedAt"])
     .index("by_customerAppId", ["customerAppId"])
+    .index("by_customerAppId_and_submittedAt", ["customerAppId", "submittedAt"])
     .index("by_customerId_and_submittedAt", ["customerId", "submittedAt"]),
 
   // Kept apart from feedbackItems so issue and item reads don't load vectors.

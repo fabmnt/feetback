@@ -92,10 +92,23 @@ http.route({
         });
       }
 
-      const persistedItem = await ctx.runMutation(
-        internal.feedback.submit,
-        await buildSubmitArgs(ctx, submission, origin),
-      );
+      const args = await buildSubmitArgs(ctx, submission, origin);
+      const persistedItem = await ctx
+        .runMutation(internal.feedback.submit, args)
+        .catch(async (error: unknown) => {
+          // Reception or the Client Key may change while images are uploading.
+          const ids = (args.uploadedImages ?? []).map(
+            (image) => image.storageId,
+          );
+          if (args.screenshot) ids.push(args.screenshot.storageId);
+          const results = await Promise.allSettled(
+            ids.map((id) => ctx.storage.delete(id)),
+          );
+          if (results.some((result) => result.status === "rejected")) {
+            console.error("Could not remove all uncommitted feedback images.");
+          }
+          throw error;
+        });
 
       return jsonResponse(persistedItem, 201, origin);
     } catch (error) {
