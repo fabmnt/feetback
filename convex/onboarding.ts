@@ -12,7 +12,11 @@ const appReceptionStatus = v.object({
   name: v.string(),
   clientKey: v.string(),
   allowedOrigins: v.array(v.string()),
-  status: v.union(v.literal("pending"), v.literal("receiving")),
+  status: v.union(
+    v.literal("pending"),
+    v.literal("receiving"),
+    v.literal("paused"),
+  ),
   firstFeedbackAt: v.union(v.string(), v.null()),
 });
 
@@ -88,7 +92,12 @@ export const getAppsReceptionStatus = query({
           name: app.name,
           clientKey: app.clientKey,
           allowedOrigins: app.allowedOrigins,
-          status: firstItem ? ("receiving" as const) : ("pending" as const),
+          status:
+            app.isActive === false
+              ? ("paused" as const)
+              : firstItem
+                ? ("receiving" as const)
+                : ("pending" as const),
           firstFeedbackAt: firstItem?.submittedAt ?? null,
         };
       }),

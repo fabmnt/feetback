@@ -89,7 +89,7 @@ describe("Dashboard onboarding and reception status", () => {
     );
     vi.mocked(useQuery).mockReturnValue([]);
 
-    render(<DashboardInbox />);
+    const { rerender } = render(<DashboardInbox />);
 
     expect(
       screen.getByRole("heading", { name: "Connect your first Customer App" }),
@@ -114,6 +114,9 @@ describe("Dashboard onboarding and reception status", () => {
         appUrl: "https://app.acme.test/settings?tab=1",
       });
     });
+    vi.mocked(useQuery).mockReturnValue([makeApp()]);
+    rerender(<DashboardInbox />);
+    expect(screen.getByText(/Waiting for first feedback/)).toBeInTheDocument();
   });
 
   it("lets the user pause onboarding and resume it from the dashboard banner", () => {

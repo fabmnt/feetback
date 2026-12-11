@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import { formatReviewCount } from "./_inbox/format";
 import { INBOX_PATH, inboxHref, parseInboxUrl } from "./_inbox/inbox-url";
+import { DashboardUserMenu } from "./dashboard-user-menu";
 import { ThemeToggle } from "./theme-toggle";
 
 const SETTINGS_PATH = "/dashboard/settings";
@@ -30,7 +31,7 @@ type NavItem = {
   icon: LucideIcon;
   isActive: boolean;
   count?: number;
-  receptionStatus?: "pending" | "receiving";
+  receptionStatus?: "pending" | "receiving" | "paused";
 };
 
 /** A collapsible rail on desktop, a compact top bar on smaller screens. */
@@ -128,6 +129,8 @@ export function DashboardSidebar() {
         </div>
       </nav>
 
+      <DashboardUserMenu isCollapsed={isCollapsed} />
+
       <div
         className={cn(
           "flex items-center gap-1 lg:mt-1 lg:border-white/10 lg:border-t lg:pt-2",
@@ -161,6 +164,13 @@ function SidebarLink({
   isCollapsed: boolean;
 }) {
   const Icon = item.icon;
+  const status =
+    item.receptionStatus &&
+    {
+      paused: { label: "Reception paused", color: "bg-white/50" },
+      pending: { label: "Pending first feedback", color: "bg-amber-400" },
+      receiving: { label: "Receiving feedback", color: "bg-emerald-400" },
+    }[item.receptionStatus];
 
   return (
     <Link
@@ -184,24 +194,14 @@ function SidebarLink({
       >
         {item.label}
       </span>
-      {item.receptionStatus ? (
+      {status ? (
         <span
           role="img"
-          aria-label={
-            item.receptionStatus === "receiving"
-              ? "Receiving feedback"
-              : "Pending first feedback"
-          }
-          title={
-            item.receptionStatus === "receiving"
-              ? "Receiving feedback"
-              : "Pending first feedback"
-          }
+          aria-label={status.label}
+          title={status.label}
           className={cn(
             "size-2 shrink-0 rounded-full",
-            item.receptionStatus === "receiving"
-              ? "bg-emerald-400"
-              : "bg-amber-400",
+            status.color,
             isCollapsed && "lg:absolute lg:top-1.5 lg:right-1.5",
           )}
         />

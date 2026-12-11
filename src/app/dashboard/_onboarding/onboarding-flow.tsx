@@ -32,7 +32,7 @@ export type AppReceptionStatus = {
   name: string;
   clientKey: string;
   allowedOrigins: string[];
-  status: "pending" | "receiving";
+  status: "pending" | "receiving" | "paused";
   firstFeedbackAt: string | null;
 };
 
@@ -54,10 +54,12 @@ function useBrowserOrigin() {
 export function OnboardingFlow({
   apps,
   selectedAppId,
+  onStart,
   onPause,
   onFinish,
 }: {
   apps: ReadonlyArray<AppReceptionStatus>;
+  onStart: () => void;
   selectedAppId?: Id<"customerApps">;
   onPause: () => void;
   onFinish: () => void;
@@ -72,7 +74,7 @@ export function OnboardingFlow({
     null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 py-8 sm:px-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center-safe gap-6 px-4 py-8 sm:px-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sun text-night">
@@ -125,7 +127,10 @@ export function OnboardingFlow({
           onFinish={onFinish}
         />
       ) : (
-        <CreateFirstAppStep onCreated={(appId) => setCreatedAppId(appId)} />
+        <CreateFirstAppStep
+          onStart={onStart}
+          onCreated={(appId) => setCreatedAppId(appId)}
+        />
       )}
     </div>
   );
@@ -166,7 +171,9 @@ function StepPill({
 
 function CreateFirstAppStep({
   onCreated,
+  onStart,
 }: {
+  onStart: () => void;
   onCreated: (appId: Id<"customerApps">) => void;
 }) {
   const createOnboardingApp = useMutation(api.onboarding.createOnboardingApp);
@@ -191,6 +198,7 @@ function CreateFirstAppStep({
       return;
     }
 
+    onStart();
     setSubmitting(true);
     setError("");
 
@@ -214,7 +222,7 @@ function CreateFirstAppStep({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="grid gap-5 rounded-2xl bg-card p-6 ring-1 ring-line"
+      className="grid min-w-0 gap-5 rounded-2xl bg-card p-3 sm:p-6 ring-1 ring-line"
     >
       <p className="text-ink-soft text-sm">
         Enter your app name and URL. Feetback generates a dedicated Client Key
@@ -297,6 +305,12 @@ function InstallAndVerifyStep({
   const guides = buildInstallGuides(app.clientKey, embedOrigin);
   const activeGuide =
     guides.find((guide) => guide.id === framework) ?? guides[0];
+  if (app.status === "paused")
+    return (
+      <p>
+        Reception is paused. Reactivate this app in Manage apps to continue.
+      </p>
+    );
   const isReceiving = app.status === "receiving";
 
   return (

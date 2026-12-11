@@ -45,10 +45,15 @@ export function buildInstallGuides(
         "Open your app from the configured Allowed Origin and click the floating Feetback button.",
         "Submit a test report to confirm the connection below.",
       ],
-      snippet: `export function FeetbackWidget() {
-  function mount(node: HTMLSpanElement | null) {
-    if (!node) return;
-    window.FeetbackSettings = {
+      snippet: `import { useEffect } from "react";
+
+export function FeetbackWidget() {
+  useEffect(() => {
+    const browser = window as Window & {
+      FeetbackSettings?: { clientKey: string; apiUrl: string };
+      __feetbackRuntime?: { destroy: () => void };
+    };
+    browser.FeetbackSettings = {
       clientKey: "${clientKey}",
       apiUrl: "${apiUrl}",
     };
@@ -58,11 +63,11 @@ export function buildInstallGuides(
     document.body.appendChild(script);
     return () => {
       script.remove();
-      window.__feetbackRuntime?.destroy?.();
+      browser.__feetbackRuntime?.destroy();
     };
-  }
+  }, []);
 
-  return <span ref={mount} hidden />;
+  return null;
 }`,
     },
     {

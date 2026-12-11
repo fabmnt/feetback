@@ -91,6 +91,7 @@ export function DashboardInbox() {
   if (shouldShowOnboarding) {
     return (
       <OnboardingFlow
+        onStart={() => setResumingTarget("first")}
         apps={appsStatus}
         selectedAppId={
           resumingTarget && resumingTarget !== "first"
