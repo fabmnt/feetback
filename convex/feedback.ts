@@ -150,6 +150,7 @@ export const validateSubmissionTarget = internalQuery({
       return false;
     }
 
+    assertReceptionActive(customerApp.isActive);
     assertAllowedOrigin(customerApp.allowedOrigins, args.requestOrigin);
     return true;
   },
@@ -196,6 +197,7 @@ export const submit = internalMutation({
       throw new ConvexError("Unknown Client Key.");
     }
 
+    assertReceptionActive(customerApp.isActive);
     assertAllowedOrigin(customerApp.allowedOrigins, args.requestOrigin);
 
     const groupingKey = buildGroupingKey(args.content, args.type);
@@ -256,6 +258,10 @@ export const submit = internalMutation({
       issueId,
       customerApp._id,
     );
+
+    await ctx.db.patch(customerApp._id, {
+      lastFeedbackAt: submittedAt,
+    });
 
     await ctx.db.patch(issueId, {
       itemCount: issue.itemCount + 1,
@@ -320,6 +326,14 @@ function isDemoClientKey(clientKey: string) {
 
 function normalizeClientKey(clientKey: string) {
   return clientKey === "customer-app-demo" ? "demo_customer_app" : clientKey;
+}
+
+function assertReceptionActive(isActive: boolean | undefined) {
+  if (isActive === false) {
+    throw new ConvexError(
+      "Feedback reception is disabled for this Customer App.",
+    );
+  }
 }
 
 function assertAllowedOrigin(
