@@ -69,7 +69,7 @@ function SignedInUserMenu({ isCollapsed }: { isCollapsed: boolean }) {
           type="button"
           aria-label="Sign out"
           title="Sign out"
-          className="grid size-9 shrink-0 place-items-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          className="hidden size-9 shrink-0 place-items-center rounded-lg text-white/70 sm:grid transition-colors hover:bg-white/10 hover:text-white"
         >
           <LogOut className="size-4" />
         </button>
