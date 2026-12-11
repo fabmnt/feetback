@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import { formatReviewCount } from "./_inbox/format";
 import { INBOX_PATH, inboxHref, parseInboxUrl } from "./_inbox/inbox-url";
+import { DashboardUserMenu } from "./dashboard-user-menu";
 import { ThemeToggle } from "./theme-toggle";
 
 const SETTINGS_PATH = "/dashboard/settings";
@@ -125,6 +126,8 @@ export function DashboardSidebar() {
           <SidebarLink item={settingsItem} isCollapsed={isCollapsed} />
         </div>
       </nav>
+
+      <DashboardUserMenu isCollapsed={isCollapsed} />
 
       <div
         className={cn(

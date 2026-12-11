@@ -377,4 +377,53 @@ describe("Customer authentication", () => {
     expect(firstApp?.customerId).toBe(firstWorkspace.customerId);
     expect(secondApps).toHaveLength(0);
   });
+
+  it("provisions a User and Customer idempotently and rejects unauthenticated calls", async () => {
+    const t = createTestConvex();
+
+    await expect(
+      t.mutation(api.dashboard.ensureViewerUser, {}),
+    ).rejects.toThrow("Authentication is required.");
+
+    const signedInUser = t.withIdentity({
+      tokenIdentifier: "clerk|idempotent-user",
+      email: "owner@example.com",
+      name: "Owner User",
+    });
+
+    expect(await signedInUser.query(api.dashboard.currentUser, {})).toBeNull();
+
+    const firstProvision = await signedInUser.mutation(
+      api.dashboard.ensureViewerUser,
+      {},
+    );
+    const secondProvision = await signedInUser.mutation(
+      api.dashboard.ensureViewerUser,
+      {},
+    );
+
+    expect(secondProvision).toEqual(firstProvision);
+    expect(await signedInUser.query(api.dashboard.currentUser, {})).toEqual(
+      firstProvision,
+    );
+
+    const counts = await t.run(async (ctx) => {
+      const users = await ctx.db
+        .query("users")
+        .withIndex("by_tokenIdentifier", (q) =>
+          q.eq("tokenIdentifier", "clerk|idempotent-user"),
+        )
+        .take(10);
+      const customers = await ctx.db
+        .query("customers")
+        .withIndex("by_slug", (q) =>
+          q.eq("slug", "customer-clerk|idempotent-user"),
+        )
+        .take(10);
+
+      return { users: users.length, customers: customers.length };
+    });
+
+    expect(counts).toEqual({ users: 1, customers: 1 });
+  });
 });
