@@ -3,7 +3,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
-import { ensureIssueBelongsToViewer } from "./dashboard";
+import { ensureIssueBelongsToViewer, getViewerCustomerId } from "./dashboard";
 import {
   buildIssueSignal,
   deleteEmptyIssue,
@@ -82,6 +82,7 @@ export const splitItem = mutation({
   },
   returns: v.id("feedbackIssues"),
   handler: async (ctx, args) => {
+    await getViewerCustomerId(ctx);
     const item = await ctx.db.get(args.itemId);
 
     if (!item) {

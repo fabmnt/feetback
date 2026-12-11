@@ -1,12 +1,7 @@
 import { ConvexError, type Infer, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import {
-  internalMutation,
-  internalQuery,
-  type MutationCtx,
-  mutation,
-} from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 import {
   buildIssueSignal,
   ensureIssueCustomerAppLink,
@@ -113,26 +108,6 @@ const publicFeedbackItem = v.object({
   submittedAt: v.string(),
 });
 
-export const ensureDemoData = mutation({
-  args: {},
-  returns: v.union(v.id("customerApps"), v.null()),
-  handler: async (ctx) => {
-    if (await ctx.auth.getUserIdentity()) {
-      return null;
-    }
-
-    return (await ensureDemoApp(ctx))._id;
-  },
-});
-
-export const ensureDemoDataInternal = internalMutation({
-  args: {},
-  returns: v.id("customerApps"),
-  handler: async (ctx) => {
-    return (await ensureDemoApp(ctx))._id;
-  },
-});
-
 export const validateSubmissionTarget = internalQuery({
   args: {
     clientKey: v.string(),
@@ -185,12 +160,10 @@ export const submit = internalMutation({
   handler: async (ctx, args) => {
     const submittedAt = new Date().toISOString();
     const clientKey = normalizeClientKey(args.clientKey);
-    const customerApp =
-      (await ctx.db
-        .query("customerApps")
-        .withIndex("by_clientKey", (q) => q.eq("clientKey", clientKey))
-        .unique()) ??
-      (isDemoClientKey(clientKey) ? await ensureDemoApp(ctx) : null);
+    const customerApp = await ctx.db
+      .query("customerApps")
+      .withIndex("by_clientKey", (q) => q.eq("clientKey", clientKey))
+      .unique();
 
     if (!customerApp) {
       throw new ConvexError("Unknown Client Key.");
@@ -273,53 +246,8 @@ export const submit = internalMutation({
   },
 });
 
-async function ensureDemoApp(ctx: MutationCtx) {
-  const existing = await ctx.db
-    .query("customerApps")
-    .withIndex("by_clientKey", (q) => q.eq("clientKey", "demo_customer_app"))
-    .unique();
-
-  if (existing) {
-    return existing;
-  }
-
-  const existingCustomer = await ctx.db
-    .query("customers")
-    .withIndex("by_slug", (q) => q.eq("slug", "demo"))
-    .unique();
-  const customerId =
-    existingCustomer?._id ??
-    (await ctx.db.insert("customers", {
-      name: "Demo Customer",
-      slug: "demo",
-    }));
-
-  const appId = await ctx.db.insert("customerApps", {
-    customerId,
-    name: "Acme Console",
-    clientKey: "demo_customer_app",
-    allowedOrigins: [
-      "http://localhost:3000",
-      "http://localhost:3001",
-      "http://127.0.0.1:3000",
-      "http://feetback.test",
-    ],
-  });
-  const app = await ctx.db.get(appId);
-
-  if (!app) {
-    throw new ConvexError("Demo Customer App could not be created.");
-  }
-
-  return app;
-}
-
-function isDemoClientKey(clientKey: string) {
-  return clientKey === "demo_customer_app";
-}
-
 function normalizeClientKey(clientKey: string) {
-  return clientKey === "customer-app-demo" ? "demo_customer_app" : clientKey;
+  return clientKey.trim();
 }
 
 function assertAllowedOrigin(

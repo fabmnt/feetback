@@ -1,6 +1,10 @@
 import Script from "next/script";
 
 import { FeetbackEmbed } from "@/app/feetback-embed";
+import {
+  DEMO_SANDBOX_API_URL,
+  DEMO_SANDBOX_CLIENT_KEY,
+} from "@/lib/demo-sandbox";
 
 export const metadata = {
   title: "Demo Customer App | Feetback",
@@ -11,8 +15,8 @@ export default function DemoCustomerAppPage() {
     <main className="min-h-screen bg-[#f4f2ec] text-[#18201f]">
       <FeetbackEmbed
         settings={{
-          clientKey: "demo_customer_app",
-          apiUrl: "/api/feedback",
+          clientKey: DEMO_SANDBOX_CLIENT_KEY,
+          apiUrl: DEMO_SANDBOX_API_URL,
           developmentContext: getDevelopmentContext(),
           reporterIdentity: {
             id: "reporter_123",
@@ -57,6 +61,11 @@ export default function DemoCustomerAppPage() {
         `,
         }}
       />
+
+      <div className="border-b border-[#d9d3c5] bg-[#efe6d0] px-5 py-2.5 text-center text-xs font-medium text-[#4f5a57] md:px-8">
+        Interactive demo sandbox: feedback sent here uses temporary fictional
+        data and is never saved to any Customer workspace.
+      </div>
 
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-6 md:grid-cols-[240px_1fr] md:px-8">
         <aside className="rounded-lg border border-[#d9d3c5] bg-[#fffdf8] p-4">

@@ -60,10 +60,6 @@ http.route({
     try {
       const submission = validation.submission;
 
-      if (isDemoClientKey(submission.clientKey)) {
-        await ctx.runMutation(internal.feedback.ensureDemoDataInternal, {});
-      }
-
       const targetExists: boolean = await ctx.runQuery(
         internal.feedback.validateSubmissionTarget,
         {
@@ -189,10 +185,6 @@ function dataUrlToBlob(dataUrl: string) {
 
 function readDataUrlMimeType(dataUrl: string) {
   return dataUrl.slice(5, dataUrl.indexOf(";")) || "application/octet-stream";
-}
-
-function isDemoClientKey(clientKey: string) {
-  return clientKey === "demo_customer_app" || clientKey === "customer-app-demo";
 }
 
 function jsonResponse(

@@ -1,5 +1,4 @@
 import type { UsePaginatedQueryReturnType } from "convex/react";
-import Link from "next/link";
 import type { RefObject } from "react";
 
 import { FootprintIcon } from "@/components/footprint-icon";
@@ -22,6 +21,7 @@ export function IssueQueue({
   searchRef,
   onFilter,
   onOpen,
+  onResumeSetup,
 }: {
   apps: ReadonlyArray<{ _id: Id<"customerApps">; name: string }>;
   state: InboxUrlState;
@@ -31,6 +31,7 @@ export function IssueQueue({
   searchRef: RefObject<HTMLInputElement | null>;
   onFilter: (patch: Partial<InboxUrlState>) => void;
   onOpen: (issueId: string) => void;
+  onResumeSetup?: () => void;
 }) {
   const isEmpty = issues.results.length === 0;
   const isLoading =
@@ -49,7 +50,10 @@ export function IssueQueue({
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
         {isLoading ? <QueueSkeleton /> : null}
         {isEmpty && issues.status === "Exhausted" ? (
-          <EmptyQueue isFiltered={hasInboxFilters(state)} />
+          <EmptyQueue
+            isFiltered={hasInboxFilters(state)}
+            onResumeSetup={onResumeSetup}
+          />
         ) : null}
         {isEmpty && issues.status === "CanLoadMore" ? (
           <p className="px-4 pt-4 text-center text-ink-soft text-sm">
@@ -109,7 +113,13 @@ function QueueSkeleton() {
   );
 }
 
-function EmptyQueue({ isFiltered }: { isFiltered: boolean }) {
+function EmptyQueue({
+  isFiltered,
+  onResumeSetup,
+}: {
+  isFiltered: boolean;
+  onResumeSetup?: () => void;
+}) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
       <FootprintIcon
@@ -122,16 +132,17 @@ function EmptyQueue({ isFiltered }: { isFiltered: boolean }) {
       <p className="text-ink-soft text-sm">
         {isFiltered
           ? "Try a different search or clear the filters."
-          : "Send feedback from the demo Customer App to see your first issue."}
+          : "Install the snippet in your Customer App and submit a report to see your first issue."}
       </p>
-      {isFiltered ? null : (
-        <Link
-          href="/demo/customer-app"
-          className="mt-2 inline-flex h-9 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition-colors hover:bg-primary/80"
+      {!isFiltered && onResumeSetup ? (
+        <Button
+          size="sm"
+          className="mt-2 h-9 rounded-lg px-4 font-semibold"
+          onClick={onResumeSetup}
         >
-          Open the demo app
-        </Link>
-      )}
+          Open setup guide
+        </Button>
+      ) : null}
     </div>
   );
 }

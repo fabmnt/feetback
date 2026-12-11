@@ -15,23 +15,12 @@ import type { Doc } from "../../../../convex/_generated/dataModel";
 const FALLBACK_EMBED_ORIGIN = "https://your-feetback-domain";
 
 export function CustomerAppsSettings() {
-  const ensureDemoData = useMutation(api.feedback.ensureDemoData);
   const apps = useQuery(api.customerApps.list);
   const [embedOrigin, setEmbedOrigin] = useState("");
 
   useEffect(() => {
     setEmbedOrigin(window.location.origin);
   }, []);
-
-  useEffect(() => {
-    if (apps === undefined || apps.length > 0) {
-      return;
-    }
-
-    void ensureDemoData({}).catch((error) => {
-      console.error("Failed to initialize demo data", error);
-    });
-  }, [apps, ensureDemoData]);
 
   return (
     <>

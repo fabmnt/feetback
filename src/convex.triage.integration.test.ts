@@ -295,18 +295,14 @@ describe("AI triage of Feedback Items", () => {
       feedback_type: { choice: "bug_report", confidence: 0.4 },
     }));
     const { t } = await setup();
-    await t.mutation(api.feedback.ensureDemoData, {});
-    // The unauthenticated Dashboard shows the demo Customer.
-    const demoCustomerId = await t.run(async (ctx) => {
-      const customer = await ctx.db
-        .query("customers")
-        .withIndex("by_slug", (q) => q.eq("slug", "demo"))
-        .unique();
-      return required(customer)._id;
-    });
+    const viewer = t.withIdentity({ tokenIdentifier: "clerk|triage-reviewer" });
+    const { customerId } = await viewer.mutation(
+      api.dashboard.ensureViewerUser,
+      {},
+    );
     const issueId = await t.run(async (ctx) =>
       ctx.db.insert("feedbackIssues", {
-        customerId: demoCustomerId,
+        customerId,
         summary: "x",
         groupingKey: "x",
         status: "open",
@@ -321,7 +317,10 @@ describe("AI triage of Feedback Items", () => {
       }),
     );
 
-    await t.mutation(api.dashboard.updateIssue, { issueId, priority: "low" });
+    await viewer.mutation(api.dashboard.updateIssue, {
+      issueId,
+      priority: "low",
+    });
 
     const issue = await t.run(async (ctx) => ctx.db.get(issueId));
     expect(issue).toMatchObject({ needsReview: false, editedByUser: true });
@@ -332,14 +331,14 @@ describe("AI triage of Feedback Items", () => {
       feedback_type: { choice: "bug_report", confidence: 0.9 },
     }));
     const { t } = await setup();
-    await t.mutation(api.feedback.ensureDemoData, {});
+    const viewer = t.withIdentity({ tokenIdentifier: "clerk|triage-viewer" });
+    const { customerId } = await viewer.mutation(
+      api.dashboard.ensureViewerUser,
+      {},
+    );
     const removedIssueId = await t.run(async (ctx) => {
-      const customer = await ctx.db
-        .query("customers")
-        .withIndex("by_slug", (q) => q.eq("slug", "demo"))
-        .unique();
       const id = await ctx.db.insert("feedbackIssues", {
-        customerId: required(customer)._id,
+        customerId,
         summary: "gone",
         groupingKey: "gone",
         status: "open",
@@ -356,7 +355,7 @@ describe("AI triage of Feedback Items", () => {
     });
 
     expect(
-      await t.query(api.dashboard.getIssue, { issueId: removedIssueId }),
+      await viewer.query(api.dashboard.getIssue, { issueId: removedIssueId }),
     ).toBeNull();
   });
 

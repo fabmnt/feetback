@@ -30,13 +30,14 @@ type NavItem = {
   icon: LucideIcon;
   isActive: boolean;
   count?: number;
+  receptionStatus?: "pending" | "receiving";
 };
 
 /** A collapsible rail on desktop, a compact top bar on smaller screens. */
 export function DashboardSidebar() {
   const pathname = usePathname();
   const url = parseInboxUrl(new URLSearchParams(useSearchParams()));
-  const apps = useQuery(api.customerApps.list) ?? [];
+  const apps = useQuery(api.onboarding.getAppsReceptionStatus) ?? [];
   const reviewCount = useQuery(api.dashboard.countIssuesToReview) ?? 0;
   const [isCollapsed, setIsCollapsed] = useStoredFlag(COLLAPSED_STORAGE_KEY);
 
@@ -108,13 +109,14 @@ export function DashboardSidebar() {
             </p>
             {apps.map((app) => (
               <SidebarLink
-                key={app._id}
+                key={app.appId}
                 isCollapsed={isCollapsed}
                 item={{
                   label: app.name,
-                  href: inboxHref({ app: app._id }),
+                  href: inboxHref({ app: app.appId }),
                   icon: AppWindow,
-                  isActive: isInbox && url.app === app._id,
+                  isActive: isInbox && url.app === app.appId,
+                  receptionStatus: app.status,
                 }}
               />
             ))}
@@ -182,6 +184,28 @@ function SidebarLink({
       >
         {item.label}
       </span>
+      {item.receptionStatus ? (
+        <span
+          role="img"
+          aria-label={
+            item.receptionStatus === "receiving"
+              ? "Receiving feedback"
+              : "Pending first feedback"
+          }
+          title={
+            item.receptionStatus === "receiving"
+              ? "Receiving feedback"
+              : "Pending first feedback"
+          }
+          className={cn(
+            "size-2 shrink-0 rounded-full",
+            item.receptionStatus === "receiving"
+              ? "bg-emerald-400"
+              : "bg-amber-400",
+            isCollapsed && "lg:absolute lg:top-1.5 lg:right-1.5",
+          )}
+        />
+      ) : null}
       {item.count ? (
         <span
           className={cn(
